@@ -1,6 +1,48 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script id="worker-domain-switch">
+/* Some Myanmar networks block *.workers.dev (data loads, but login / orders fail without a VPN).
+   Each Worker call is moved to the store's own domain IF that domain answers; otherwise the old
+   workers.dev address is used unchanged. Add each as a Custom Domain on its Worker in Cloudflare. */
+(function () {
+  var MAP = {
+    'https://linnmanagebot.linngamestore.workers.dev': 'https://api.linngamestore.com',
+    'https://linngamestore.linngamestore.workers.dev': 'https://auth.linngamestore.com',
+    'https://linnstore-otp.linngamestore.workers.dev': 'https://otp.linngamestore.com',
+    'https://imgbb-function.linngamestore.workers.dev': 'https://upload.linngamestore.com'
+  };
+  if (!window.fetch || !window.Promise) return;
+  var raw = window.fetch.bind(window), seen = {};
+  function reachable(base) {
+    var c = seen[base];
+    if (c && (c.ok !== false || Date.now() - c.at < 30000)) return c.p;
+    c = seen[base] = {};
+    c.p = new Promise(function (done) {
+      var ac = window.AbortController ? new AbortController() : null;
+      function end(v) { clearTimeout(t); c.ok = v; c.at = Date.now(); done(v); }
+      var t = setTimeout(function () { if (ac) ac.abort(); end(false); }, 3500);
+      raw(base + '/', { mode: 'no-cors', cache: 'no-store', signal: ac ? ac.signal : undefined })
+        .then(function () { end(true); }, function () { end(false); });
+    });
+    return c.p;
+  }
+  window.fetch = function (input, init) {
+    var url = typeof input === 'string' ? input : (window.URL && input instanceof URL ? input.href : null);
+    if (url !== null) {
+      for (var from in MAP) {
+        if (url === from || url.indexOf(from + '/') === 0) {
+          return (function (from, to) {
+            return reachable(to).then(function (ok) { return raw(ok ? to + url.slice(from.length) : url, init); });
+          })(from, MAP[from]);
+        }
+      }
+    }
+    return raw(input, init);
+  };
+  Object.keys(MAP).forEach(function (k) { reachable(MAP[k]); });
+})();
+</script>
 <script id="xmas-early">(function(){try{var q=location.search.match(/[?&]xmas=([01])/),v=q?q[1]:localStorage.getItem("linn_xmas"),d=new Date(),m=d.getMonth(),n=d.getDate(),s=(m===11&&n>=1)||(m===0&&n<=7);if(v===null?s:v==="1")document.documentElement.classList.add("xmas")}catch(e){}})();</script>
 
 <script id="hidden-timer-guard">
@@ -9322,20 +9364,6 @@ html.is-scrolling .pwa-promo::after,html.is-scrolling .pwa-ico{animation-play-st
                         </span>
                     </div>
                 </div>
-                <div id="push-prefs-box" style="display:none;margin-top:6px;padding:2px 0 0 4px;">
-                    <div class="prefs-row" style="margin-top:8px;">
-                        <span class="prefs-row-label"><span>Order Success / Fail<small style="display:block;font-size:11px;font-weight:400;color:var(--text-muted);">Order ပြီးရင် / မအောင်မြင်ရင်</small></span></span>
-                        <div class="push-toggle on" id="push-pref-order" onclick="togglePushPref('order')" role="button" aria-label="Order alerts"><span class="push-toggle-thumb"></span></div>
-                    </div>
-                    <div class="prefs-row" style="margin-top:8px;">
-                        <span class="prefs-row-label"><span>Wallet Top Up<small style="display:block;font-size:11px;font-weight:400;color:var(--text-muted);">Wallet ထဲ ငွေဝင်ရင်</small></span></span>
-                        <div class="push-toggle on" id="push-pref-wallet" onclick="togglePushPref('wallet')" role="button" aria-label="Wallet alerts"><span class="push-toggle-thumb"></span></div>
-                    </div>
-                    <div class="prefs-row" style="margin-top:8px;">
-                        <span class="prefs-row-label"><span>Promo / Event<small style="display:block;font-size:11px;font-weight:400;color:var(--text-muted);">ပရိုမိုးရှင်း၊ ကြေညာချက်</small></span></span>
-                        <div class="push-toggle on" id="push-pref-promo" onclick="togglePushPref('promo')" role="button" aria-label="Promo alerts"><span class="push-toggle-thumb"></span></div>
-                    </div>
-                </div>
                 <div class="prefs-row" style="margin-top:10px;">
                     <span class="prefs-row-label">
                         <span class="prefs-row-icon"><svg class="ui-icon" viewBox="0 0 24 24" style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;"><rect fill="currentColor" fill-opacity=".16" x="8" y="3" width="8" height="18" rx="2.5"></rect><path d="M4.5 8v8M19.5 8v8"></path></svg></span>
@@ -11641,13 +11669,63 @@ html.is-scrolling .pwa-promo::after,html.is-scrolling .pwa-ico{animation-play-st
         // Myanmar ISPs / networks can block api.g2bulk.com directly, so public G2Bulk POSTs go through the
         // Worker (/g2bulk/<path>) first; falls back to the direct call only if the route is missing (404) or unreachable.
         async function g2bulkPost(path, payload) {
-            const base = (typeof TELEGRAM_BOT_WORKER_URL !== 'undefined' ? TELEGRAM_BOT_WORKER_URL : 'https://linnmanagebot.linngamestore.workers.dev');
-            const init = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
-            try {
-                const r = await fetch(base + '/g2bulk/' + path, init);
-                if (r.status !== 404) return r;
-            } catch (e) { /* Worker unreachable - fall through */ }
-            return fetch('https://api.g2bulk.com/v1/games/' + path, init);
+            // Myanmar ISPs often block *.workers.dev and api.g2bulk.com, which used to leave the check hanging
+            // until the customer turned on a VPN. Now every route is tried at the same time (with a timeout each)
+            // and the first real answer wins, so whichever path the customer's network allows is used.
+            const wk = (typeof TELEGRAM_BOT_WORKER_URL !== 'undefined' ? TELEGRAM_BOT_WORKER_URL : 'https://linnmanagebot.linngamestore.workers.dev');
+            const body = JSON.stringify(payload);
+            const routes = [];
+            // 1) same-origin route on the store's own domain (add a Worker route  linngamestore.com/g2bulk/*  -> the bot Worker)
+            try { if (/^https?:$/.test(location.protocol)) routes.push({ url: location.origin + '/g2bulk/' + path, proxy: true, delay: 0 }); } catch (e) {}
+            // 1b) the bot Worker on the store's own domain (Worker -> Settings -> Domains & Routes -> Custom Domain
+            //     api.linngamestore.com). This is the path that works without a VPN, also inside the app / other hosts.
+            routes.push({ url: 'https://api.linngamestore.com/g2bulk/' + path, proxy: true, delay: 0 });
+            // 2) optional extra bases (custom domain etc.): window.G2_BASES = ['https://api.example.com'] or localStorage gz_g2_base
+            let extra = [];
+            try { extra = [].concat(window.G2_BASES || [], localStorage.getItem('gz_g2_base') || []); } catch (e) {}
+            extra.forEach(b => { if (b && /^https:\/\//.test(b)) routes.push({ url: String(b).replace(/\/+$/, '') + '/g2bulk/' + path, proxy: true, delay: 0 }); });
+            // 3) the bot Worker
+            routes.push({ url: wk + '/g2bulk/' + path, proxy: true, delay: 0 });
+            // 4) direct (slightly delayed so the proxies get the first chance)
+            routes.push({ url: 'https://api.g2bulk.com/v1/games/' + path, proxy: false, delay: 1200 });
+
+            return new Promise((resolve, reject) => {
+                let done = false, pending = routes.length, best = null;
+                const ctrls = [], timers = [];
+                const finish = (r) => {
+                    if (done) return; done = true;
+                    timers.forEach(clearTimeout);
+                    ctrls.forEach(c => { try { c.abort(); } catch (e) {} });
+                    resolve(r);
+                };
+                const settle = (r) => {
+                    if (r && (!best || (r.status || 0) < 500 && (best.status || 0) >= 500)) best = r;
+                    if (--pending === 0 && !done) { if (best) finish(best); else { done = true; reject(new Error('network')); } }
+                };
+                routes.forEach(rt => {
+                    const run = async () => {
+                        if (done) return;
+                        const ac = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+                        if (ac) ctrls.push(ac);
+                        const tm = setTimeout(() => { try { ac && ac.abort(); } catch (e) {} }, 9000);
+                        try {
+                            const res = await fetch(rt.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: ac ? ac.signal : undefined });
+                            const txt = await res.text();
+                            let data = null; try { data = JSON.parse(txt); } catch (e) {}
+                            const out = { ok: res.ok, status: res.status, json: async () => { if (data === null) throw new Error('bad json'); return data; } };
+                            const isObj = data !== null && typeof data === 'object';
+                            // usable = a JSON reply from the API. HTML pages (ISP block page, the website itself answering
+                            // a missing /g2bulk route) are dropped, otherwise they show up as "ID not found" / "server busy".
+                            const usable = isObj && !(rt.proxy && res.status === 404) && res.status !== 405;
+                            // conclusive = a real answer (not an outage / rate-limit)
+                            const conclusive = usable && res.status < 500 && res.status !== 429;
+                            clearTimeout(tm);
+                            if (conclusive) finish(out); else settle(usable ? out : null);
+                        } catch (e) { clearTimeout(tm); settle(null); }
+                    };
+                    if (rt.delay) timers.push(setTimeout(run, rt.delay)); else run();
+                });
+            });
         }
         async function g2bulkCheckPlayer(game, playerId, serverId, charname) {
             let res;
@@ -26875,10 +26953,10 @@ document.addEventListener('keydown',function(e){
       '<div class="sa-name">Linn Game Store Admin</div>' +
       '<div class="sa-sub">အကူအညီလိုရင် Admin ကို တိုက်ရိုက်ဆက်သွယ်နိုင်ပါတယ်။ ပြန်စာကို တတ်နိုင်သမျှ မြန်မြန် ပြန်ပေးပါမယ်။</div></div></div></div>' +
     '<div class="sa-card"><p class="sa-title">Contact Admin</p>' +
-      '<button type="button" class="sa-btn" data-sa="tg"><span class="sa-ico tg">&#9992;</span><span><b>Telegram</b><small>@' + TG() + '</small></span><span class="sa-copy" data-sa-copy="@' + TG() + '">Copy</span></button>' +
-      '<button type="button" class="sa-btn" data-sa="ms"><span class="sa-ico ms">&#9993;</span><span><b>Messenger</b><small>m.me/' + MS() + '</small></span></button>' +
-      '<button type="button" class="sa-btn" data-sa="bot"><span class="sa-ico bot">&#9881;</span><span><b>Official Bot</b><small>@' + BOT + ' &middot; order updates</small></span></button>' +
-      '<button type="button" class="sa-btn" data-sa="ch"><span class="sa-ico ch">&#9733;</span><span><b>Announcement Channel</b><small>@' + CHANNEL + ' &middot; promos &amp; news</small></span></button>' +
+      '<button type="button" class="sa-btn" data-sa="tg"><span class="sa-ico tg"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.5 4.2 2.9 11.4c-.9.35-.85 1.6.07 1.88l4.6 1.4 1.8 5.5c.25.75 1.2.95 1.72.36l2.5-2.8 4.6 3.4c.65.48 1.58.12 1.76-.67l3.1-15.2c.2-.95-.75-1.75-1.65-1.4Z" fill="currentColor" fill-opacity=".18"/><path d="m8.2 14.9 9.6-7.3"/></svg></span><span><b>Telegram</b><small>@' + TG() + '</small></span><span class="sa-copy" data-sa-copy="@' + TG() + '">Copy</span></button>' +
+      '<button type="button" class="sa-btn" data-sa="ms"><span class="sa-ico ms"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3C6.8 3 3 6.9 3 11.7c0 2.6 1.2 4.9 3.1 6.4V21l2.8-1.55c.97.27 2 .42 3.1.42 5.2 0 9-3.9 9-8.7S17.2 3 12 3Z" fill="currentColor" fill-opacity=".18"/><path d="m7.4 13.6 3.2-3.4 2.3 2.2 3.7-2.9-3.4 4-2.4-2.2Z" fill="currentColor"/></svg></span><span><b>Messenger</b><small>m.me/' + MS() + '</small></span></button>' +
+      '<button type="button" class="sa-btn" data-sa="bot"><span class="sa-ico bot"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="4" fill="currentColor" fill-opacity=".18"/><path d="M12 8V4.5"/><circle cx="12" cy="3.6" r="1.1" fill="currentColor"/><circle cx="9" cy="13.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="13.5" r="1.3" fill="currentColor" stroke="none"/><path d="M9.5 17h5M2 12.5v3M22 12.5v3"/></svg></span><span><b>Official Bot</b><small>@' + BOT + ' &middot; order updates</small></span></button>' +
+      '<button type="button" class="sa-btn" data-sa="ch"><span class="sa-ico ch"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2.5l7 4.5V4.5l-7 4.5H5a1 1 0 0 0-1 1Z" fill="currentColor" fill-opacity=".18"/><path d="M18 9.2a4 4 0 0 1 0 5.6M7.5 15l1.2 4.2a1 1 0 0 0 1 .8h.8"/></svg></span><span><b>Announcement Channel</b><small>@' + CHANNEL + ' &middot; promos &amp; news</small></span></button>' +
     '</div>' +
     '<div class="sa-card"><p class="sa-title">မပို့ခင် ဒါတွေ ပြင်ဆင်ထားပါ</p><ul class="sa-list">' +
       '<li><span class="n">1</span><span>Order ID (History ထဲက အော်ဒါကို နှိပ်ပြီး ကူးယူနိုင်ပါတယ်)</span></li>' +
@@ -32342,9 +32420,14 @@ html.perf-low #xm-sleigh *,html.is-scrolling #xm-sleigh *{animation-play-state:p
     for (i = ps.length - 1; i >= 0; i--) {
       p = ps[i]; p.l -= dt;
       if (p.l <= 0) { ps.splice(i, 1); continue; }
-      p.vy += 90 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vy += (p.gy == null ? 90 : p.gy) * dt; p.x += p.vx * dt; p.y += p.vy * dt;
       cx.globalAlpha = Math.min(1, p.l / 0.6);
-      cx.beginPath(); cx.arc(p.x, p.y, 2.2, 0, 6.283); cx.fillStyle = p.c; cx.fill();
+      if (p.glow) {
+        var rr = (p.r || 2) * 3, gg = cx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr);
+        gg.addColorStop(0, p.c); gg.addColorStop(1, 'rgba(255,220,120,0)');
+        cx.globalCompositeOperation = 'lighter'; cx.fillStyle = gg;
+        cx.beginPath(); cx.arc(p.x, p.y, rr, 0, 6.283); cx.fill(); cx.globalCompositeOperation = 'source-over';
+      } else { cx.beginPath(); cx.arc(p.x, p.y, p.r || 2.2, 0, 6.283); cx.fillStyle = p.c; cx.fill(); }
     }
     cx.globalAlpha = 1;
     if (ON && !D.hidden && (SNOW || ps.length)) raf = requestAnimationFrame(frame);
@@ -32376,11 +32459,11 @@ html.perf-low #xm-sleigh *,html.is-scrolling #xm-sleigh *{animation-play-state:p
   function cycle(i) { return i % 4; }
   function decorate() {
     each('.logo-icon-wrap', function (h) { put(h, F.hat, 'xm-lhat'); });
-    each('.pg-avatar', function (h) { put(h, F.hat, 'xm-ahat'); });
+    each('.pg-avatar', function (h) { put(h, F.candy, 'xm-ahat xm-cane2'); });
     each('.home-banner-carousel', function (h) { put(h, F.snowman, 'xm-bnman'); put(h, F.star, 'xm-bnstar'); });
     each('.game-card', function (h, i) {
       put(h, '', 'xm-cap'); var k = cycle(i);
-      if (k === 0 || k === 2) put(h, F.hat, 'xm-gc'); else put(h, k === 1 ? F.bell : F.star, 'xm-gc r');
+      if (k === 0 || k === 2) put(h, F.candy, 'xm-gc xm-cane'); else put(h, k === 1 ? F.bell : F.star, 'xm-gc r');
     });
     each('.package-card', function (h) {
       if (h.classList.contains('type-topup')) put(h, F.bow, 'xm-bow');
@@ -32398,7 +32481,7 @@ html.perf-low #xm-sleigh *,html.is-scrolling #xm-sleigh *{animation-play-state:p
     var panel = D.querySelector('.pg-panel');
     if (panel && !panel.querySelector('.xm-dfoot')) {
       var f = D.createElement('div'); f.className = 'xm-dfoot';
-      f.innerHTML = '<div class="xm-figs"><span class="s1">' + F.tree + '</span><span class="s2">' + F.ginger + '</span><span class="s3">' + F.gift + '</span><span class="s5">' + F.candy + '</span><span class="s4">' + F.snowman + '</span></div><button type="button" class="xm-snowbtn" data-no-busy></button>';
+      f.innerHTML = '<button type="button" class="xm-snowbtn" data-no-busy></button>';
       var cta = panel.querySelector('.pg-cta');
       if (cta) panel.insertBefore(f, cta); else panel.appendChild(f);
       var b = f.querySelector('.xm-snowbtn');
@@ -32408,21 +32491,189 @@ html.perf-low #xm-sleigh *,html.is-scrolling #xm-sleigh *{animation-play-state:p
     }
   }
 
+  /* ================= New Year 2027 ================= */
+  var NYK = 'linn_ny27_open', NYY = 2027;
+  var tq = location.search.match(/[?&]nytest=(\d+)/);
+  if (tq) { try { localStorage.removeItem(NYK); } catch (e) {} }
+  var NYT = tq ? new Date(Date.now() + (+tq[1]) * 1000) : new Date(NYY, 0, 1, 0, 0, 0);
+  var NY0 = tq ? Date.now() : new Date(NYY - 1, 11, 1).getTime();
+  var nyBusy = false, DC = ['#FFE9A0', '#FFFFFF', '#FFD35A', '#BFE0FF'];
+  function z2(v) { return v < 10 ? '0' + v : '' + v; }
+  function nyMode(n) { return n < NYT ? 'count' : (get(NYK) === '1' ? 'done' : 'gift'); }
+  function dust(x, y, n, sp) {
+    if (!ready || !ON) return;
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * 6.283, s = 20 + Math.random() * 60;
+      ps.push({ x: x + (Math.random() - .5) * (sp || 0), y: y + (Math.random() - .5) * (sp || 0) * .5, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 35, l: .9 + Math.random() * 1.1, gy: -18, r: 1.4 + Math.random() * 2.6, glow: 1, c: DC[i % DC.length] });
+    }
+    wake();
+  }
+  function dustAt(node, n) { if (!node) return; var r = node.getBoundingClientRect(); dust(r.left + r.width / 2, r.top + r.height / 2, n, r.width * .7); }
+  var GIFT = '<svg viewBox="0 0 160 176"><ellipse cx="80" cy="170" rx="56" ry="5" fill="#000" opacity=".25"/><rect x="20" y="78" width="120" height="88" rx="8" fill="#D64545"/><rect x="20" y="78" width="34" height="88" rx="8" fill="#B93434" opacity=".5"/><rect x="70" y="78" width="20" height="88" fill="#F4C84F"/><g class="ny-lid"><rect x="12" y="52" width="136" height="32" rx="9" fill="#E35D5D"/><rect x="12" y="52" width="136" height="9" rx="4.5" fill="#fff" opacity=".2"/><rect x="70" y="52" width="20" height="32" fill="#F4C84F"/><path d="M80 52C58 22 28 30 42 48c8 10 28 6 38 4z" fill="#F4C84F" stroke="#C99A2C" stroke-width="1.2"/><path d="M80 52C102 22 132 30 118 48c-8 10-28 6-38 4z" fill="#F4C84F" stroke="#C99A2C" stroke-width="1.2"/><circle cx="80" cy="52" r="7" fill="#E2AC34"/></g></svg>';
+
+  function renderCard(el, mode, pop) {
+    var fig = '', h;
+    if (mode === 'count') {
+      h = fig + '<div class="xm-ctl"><b></b><span>နှစ်သစ်ကူးရန် အချိန်ကျန်</span></div><div class="xm-ctv"><i><em data-u="d">00</em><small>ရက်</small></i><i><em data-u="h">00</em><small>နာရီ</small></i><i><em data-u="m">00</em><small>မိနစ်</small></i><i><em data-u="s">00</em><small>စက္ကန့်</small></i></div><div class="xm-cbar"><span></span></div>';
+    } else if (mode === 'gift') {
+      h = fig + '<div class="xm-ctl"><b>Happy New Year ' + NYY + '</b><span>ပုံးကို ထိပြီး ဖွင့်ကြည့်ပါ</span></div><button type="button" class="ny-cardgift' + (pop ? ' pop' : '') + '" data-no-busy>' + GIFT + '<span>ပုံးဖွင့်ရန် ထိပါ</span></button>';
+    } else {
+      h = fig + '<div class="xm-ctl"><b>Happy New Year ' + NYY + '</b><span>နှစ်သစ်မင်္ဂလာပါ</span></div><button type="button" class="ny-replay" data-no-busy>ပြန်ကြည့်ရန်</button>';
+    }
+    el.setAttribute('data-mode', mode);
+    el.innerHTML = h;
+  }
+  function tickCard(el, n) {
+    var ms = Math.max(0, NYT - n), v = { d: z2(Math.floor(ms / 864e5)), h: z2(Math.floor(ms / 36e5) % 24), m: z2(Math.floor(ms / 6e4) % 60), s: z2(Math.floor(ms / 1e3) % 60) };
+    for (var k in v) {
+      var e = el.querySelector('em[data-u="' + k + '"]');
+      if (e && e.textContent !== v[k]) { e.textContent = v[k]; e.classList.remove('tk'); void e.offsetWidth; e.classList.add('tk'); }
+    }
+    var ttl = (n.getMonth() === 11 && n.getDate() <= 25) ? 'Merry Christmas' : 'Happy New Year ' + NYY, b = el.querySelector('.xm-ctl b');
+    if (b && b.textContent !== ttl) b.textContent = ttl;
+    var bar = el.querySelector('.xm-cbar span');
+    if (bar) bar.style.width = Math.min(100, Math.max(0, (n - NY0) / (NYT - NY0) * 100)).toFixed(2) + '%';
+  }
+  function midnight(el) {
+    nyBusy = true;
+    var tiles = el.querySelector('.xm-ctv'), ts = el.querySelectorAll('.xm-ctv i');
+    el.classList.add('ny-melt');
+    // 1) every clock tile glows, then breaks into light dust
+    for (var i = 0; i < ts.length; i++) (function (t, k) { setTimeout(function () { t.classList.add('boom'); dustAt(t, 22); }, k * 140); })(ts[i], i);
+    // 2) dust keeps streaming out of the clock for a moment
+    [500, 760, 1020, 1280].forEach(function (ms) { setTimeout(function () { dustAt(tiles, 30); }, ms); });
+    // 3) the gift box pops up where the clock was, with a last puff of light
+    setTimeout(function () { renderCard(el, 'gift', true); el.classList.remove('ny-melt'); nyBusy = false; dustAt(el.querySelector('.ny-cardgift'), 40); }, 1500);
+  }
   function updCount() {
     var el = D.getElementById('xm-count'); if (!el) return;
-    var n = new Date(), y = n.getFullYear(), ttl, sub, dig = '';
-    if (n.getMonth() === 0 && n.getDate() <= 7) {
-      ttl = 'Happy New Year ' + y; sub = 'နှစ်သစ်မင်္ဂလာပါ';
-    } else {
-      var ms = new Date(y + 1, 0, 1) - n, d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60;
-      var z = function (v) { return v < 10 ? '0' + v : '' + v; };
-      ttl = (n.getMonth() === 11 && n.getDate() <= 25) ? 'Merry Christmas' : 'Happy New Year ' + (y + 1);
-      sub = 'နှစ်သစ်ကူးရန် အချိန်ကျန်';
-      dig = '<i>' + z(d) + '<small>ရက်</small></i><i>' + z(h) + '<small>နာရီ</small></i><i>' + z(m) + '<small>မိနစ်</small></i>';
+    var n = new Date(), mode = nyMode(n);
+    if (el.__m !== mode) {
+      var from = el.__m; el.__m = mode;
+      if (from === 'count' && mode === 'gift') { midnight(el); return; }
+      renderCard(el, mode);
     }
-    var html = '<span class="xm-cfig xm-deco">' + F.snowman + '</span><div class="xm-ctl"><b>' + ttl + '</b><span>' + sub + '</span></div>' + (dig ? '<div class="xm-ctv">' + dig + '</div>' : '');
-    if (el.__h !== html) { el.__h = html; el.innerHTML = html; }
+    if (mode === 'count') tickCard(el, n);
+    else if (mode === 'gift' && !nyBusy) dustAt(el.querySelector('.ny-cardgift'), 5);
   }
+
+  /* ---- fireworks / confetti / balloons engine (inside the gift overlay) ---- */
+  function fwStart(cv) {
+    var cv2 = D.createElement('canvas'); cv.parentNode.insertBefore(cv2, cv);
+    var c = cv.getContext('2d'), c2 = cv2.getContext('2d'), W, H, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    var R = [], P = [], K = [], B = [], run = true, last = performance.now(), nR = 0, nK = 0, nB = 0, fin = false, raf2 = 0, tm = [];
+    var COL = ['#FF5A5A', '#FFD35A', '#5AF0A0', '#5AB8FF', '#C78BFF', '#FFFFFF', '#FF8AD8', '#FF9A3C'];
+    function rs() { W = innerWidth; H = innerHeight; cv.width = cv2.width = W * dpr; cv.height = cv2.height = H * dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0); c2.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    rs(); addEventListener('resize', rs);
+    function rnd(a, b) { return a + Math.random() * (b - a); }
+    function pick() { return COL[(Math.random() * COL.length) | 0]; }
+    function rocket(x) { var ty = H * rnd(.12, .42); R.push({ x: x == null ? W * rnd(.12, .88) : x, y: H + 8, vx: rnd(-40, 40), vy: -Math.sqrt(2 * 320 * (H - ty)), c: pick(), k: (Math.random() * 4) | 0 }); }
+    function pt(x, y, vx, vy, l, col, g, r) { P.push({ x: x, y: y, vx: vx, vy: vy, l: l, m: l, c: col, g: g, r: r }); }
+    function boom(x, y, k, col) {
+      var i, a, s, n, m;
+      pt(x, y, 0, 0, .28, '#FFFFFF', 0, 16);
+      if (k === 0) { for (i = 0; i < 80; i++) { a = rnd(0, 6.283); s = 210 * Math.sqrt(Math.random()); pt(x, y, Math.cos(a) * s, Math.sin(a) * s, rnd(1.1, 1.7), i % 5 ? col : '#FFFFFF', 90, 1.8); } }
+      else if (k === 1) { for (i = 0; i < 56; i++) { a = i / 56 * 6.283; pt(x, y, Math.cos(a) * 175, Math.sin(a) * 175, 1.5, i % 2 ? col : pick(), 70, 1.9); } }
+      else if (k === 2) { for (i = 0; i < 70; i++) { a = rnd(0, 6.283); s = rnd(50, 160); pt(x, y, Math.cos(a) * s, Math.sin(a) * s, rnd(2.2, 3), '#FFD98A', 42, 1.5); } }
+      else { n = 10; for (i = 0; i < n; i++) { var ra = (i % 2 ? .45 : 1) * 175, rb = ((i + 1) % 2 ? .45 : 1) * 175, aa = i * 0.6283 - 1.5708, ab = (i + 1) * 0.6283 - 1.5708; for (m = 0; m < 6; m++) { var t = m / 6; pt(x, y, (Math.cos(aa) * ra) * (1 - t) + (Math.cos(ab) * rb) * t, (Math.sin(aa) * ra) * (1 - t) + (Math.sin(ab) * rb) * t, 1.5, col, 60, 1.9); } } }
+    }
+    function cannon() {
+      for (var side = 0; side < 2; side++) for (var i = 0; i < 34; i++) K.push({ x: side ? W + 6 : -6, y: H * rnd(.7, .95), vx: (side ? -1 : 1) * rnd(140, 460), vy: -rnd(520, 950), w: rnd(6, 11), h: rnd(4, 8), r: rnd(0, 6.28), vr: rnd(-9, 9), f: rnd(0, 6.28), c: pick() });
+    }
+    function balloon() { B.push({ x: W * rnd(.08, .92), y: H + 70, vy: -rnd(50, 90), ph: rnd(0, 6.28), c: pick(), r: rnd(20, 27) }); }
+    function frame(t) {
+      if (!run) return; raf2 = requestAnimationFrame(frame);
+      var dt = Math.min((t - last) / 1000, .05), i, p, k; last = t;
+      if (fin) {
+        nR -= dt; if (nR <= 0) { rocket(); if (Math.random() < .4) rocket(); nR = rnd(.45, .95); }
+        nK -= dt; if (nK <= 0) { cannon(); nK = rnd(3, 4.5); }
+        nB -= dt; if (nB <= 0 && B.length < 9) { balloon(); nB = rnd(.9, 1.6); }
+      }
+      c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,.24)'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'lighter';
+      for (i = R.length - 1; i >= 0; i--) {
+        p = R[i]; p.vy += 320 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+        pt(p.x, p.y, rnd(-8, 8), rnd(10, 30), .5, '#FFE9B0', 0, 1.3);
+        if (p.vy > -25) { boom(p.x, p.y, p.k, p.c); R.splice(i, 1); }
+      }
+      k = Math.pow(.35, dt);
+      for (i = P.length - 1; i >= 0; i--) {
+        p = P[i]; p.l -= dt; if (p.l <= 0) { P.splice(i, 1); continue; }
+        p.vx *= k; p.vy = p.vy * k + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+        c.globalAlpha = Math.max(0, p.l / p.m); c.fillStyle = p.c; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.283); c.fill();
+      }
+      c.globalAlpha = 1; if (P.length > 1500) P.splice(0, P.length - 1500);
+      c2.clearRect(0, 0, W, H);
+      for (i = K.length - 1; i >= 0; i--) {
+        p = K[i]; p.vy += 520 * dt; p.vx *= Math.pow(.5, dt); p.vy *= Math.pow(.6, dt); p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; p.f += 6 * dt;
+        if (p.y > H + 20) { K.splice(i, 1); continue; }
+        c2.save(); c2.translate(p.x, p.y); c2.rotate(p.r); c2.fillStyle = p.c; c2.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.f)) + 1); c2.restore();
+      }
+      for (i = B.length - 1; i >= 0; i--) {
+        p = B[i]; p.y += p.vy * dt; p.ph += dt * 1.4; var bx = p.x + Math.sin(p.ph) * 14;
+        if (p.y < -110) { B.splice(i, 1); continue; }
+        c2.strokeStyle = 'rgba(255,255,255,.45)'; c2.lineWidth = 1; c2.beginPath(); c2.moveTo(bx, p.y + p.r * 1.25); c2.quadraticCurveTo(bx + Math.sin(p.ph * 1.3) * 7, p.y + p.r * 2.4, bx, p.y + p.r * 3.4); c2.stroke();
+        c2.fillStyle = p.c; c2.beginPath(); c2.ellipse(bx, p.y, p.r, p.r * 1.25, 0, 0, 6.283); c2.fill();
+        c2.beginPath(); c2.moveTo(bx, p.y + p.r * 1.2); c2.lineTo(bx - 4, p.y + p.r * 1.6); c2.lineTo(bx + 4, p.y + p.r * 1.6); c2.fill();
+        c2.fillStyle = 'rgba(255,255,255,.4)'; c2.beginPath(); c2.ellipse(bx - p.r * .35, p.y - p.r * .45, p.r * .22, p.r * .38, -.5, 0, 6.283); c2.fill();
+      }
+    }
+    raf2 = requestAnimationFrame(frame);
+    return {
+      spark: function (x, y, n) { for (var i = 0; i < n; i++) { var a = rnd(0, 6.283), s = rnd(40, 220); pt(x, y, Math.cos(a) * s, Math.sin(a) * s, rnd(.6, 1.3), i % 2 ? '#FFE9A0' : '#FFFFFF', 30, rnd(1.4, 2.8)); } },
+      finale: function () {
+        fin = true; cannon(); for (var i = 0; i < 6; i++) tm.push(setTimeout(function () { if (run) rocket(); }, i * 170)); for (i = 0; i < 3; i++) balloon();
+      },
+      stop: function () { run = false; cancelAnimationFrame(raf2); removeEventListener('resize', rs); tm.forEach(clearTimeout); cv2.remove(); }
+    };
+  }
+
+  function openNY() {
+    if (!ON || D.getElementById('xm-ny')) return;
+    put2(NYK, '1');
+    var o = D.createElement('div'); o.id = 'xm-ny';
+    var reel = '<div class="ny-reel"><div class="ny-strip"></div></div>';
+    o.innerHTML = '<canvas></canvas><button type="button" class="ny-close" data-no-busy aria-label="close">&times;</button><div class="ny-stage"><div class="ny-greet"><b>Happy New Year ' + NYY + '</b><span>နှစ်သစ်မင်္ဂလာပါ</span></div><div class="ny-slot">' + reel + reel + reel + reel + '</div><div class="ny-gift">' + GIFT + '<i class="ny-rays"></i></div></div>';
+    D.body.appendChild(o);
+    var prevOv = D.body.style.overflow; D.body.style.overflow = 'hidden';
+    var fx = fwStart(o.querySelector('canvas')), gf = o.querySelector('.ny-gift'), sl = o.querySelector('.ny-slot'), gr = o.querySelector('.ny-greet');
+    var dead = false, tms = [], rraf = 0;
+    function T(f, ms) { tms.push(setTimeout(function () { if (!dead) f(); }, ms)); }
+    function reels() {
+      var tg = [2, 0, 2, 7], strips = o.querySelectorAll('.ny-strip'), H = o.querySelector('.ny-reel').clientHeight, t0 = performance.now(), i, j, html;
+      var dur = [], tot = [];
+      for (i = 0; i < 4; i++) {
+        html = ''; tot[i] = (3 + i) * 10 + tg[i]; dur[i] = 1700 + i * 950;
+        for (j = 0; j <= tot[i]; j++) html += '<b>' + (j % 10) + '</b>';
+        strips[i].innerHTML = html;
+      }
+      (function step(t) {
+        if (dead) return;
+        var all = true;
+        for (var i = 0; i < 4; i++) {
+          var kk = Math.min(1, (t - t0) / dur[i]), e = 1 - Math.pow(1 - kk, 3.2);
+          strips[i].style.transform = 'translate3d(0,' + (-(tot[i] * e) * H) + 'px,0)';
+          if (kk < 1) all = false;
+          else if (!strips[i].__l) {
+            strips[i].__l = 1; strips[i].parentNode.classList.add('land');
+            var r = strips[i].parentNode.getBoundingClientRect(); fx.spark(r.left + r.width / 2, r.top + r.height / 2, 22);
+          }
+        }
+        if (all) { T(function () { fx.finale(); gr.classList.add('show'); }, 380); return; }
+        rraf = requestAnimationFrame(step);
+      })(t0);
+    }
+    T(function () { gf.classList.add('shake'); }, 750);
+    T(function () { gf.classList.remove('shake'); gf.classList.add('open'); var r = gf.getBoundingClientRect(); fx.spark(r.left + r.width / 2, r.top + r.height * .4, 70); }, 1700);
+    T(function () { gf.classList.add('min'); sl.classList.add('show'); reels(); }, 2500);
+    o.querySelector('.ny-close').addEventListener('click', function () {
+      dead = true; cancelAnimationFrame(rraf); tms.forEach(clearTimeout); fx.stop(); o.remove(); D.body.style.overflow = prevOv;
+      var el = D.getElementById('xm-count'); if (el) el.__m = null; updCount();
+    });
+  }
+  D.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.ny-cardgift,.ny-replay'); if (b) openNY();
+  });
+
   function ensureCount() {
     var pg = D.getElementById('dashboard');
     if (pg && !pg.querySelector('#xm-count')) {
@@ -32440,7 +32691,7 @@ html.perf-low #xm-sleigh *,html.is-scrolling #xm-sleigh *{animation-play-state:p
     if (ready) return;
     cv = D.createElement('canvas'); cv.id = 'xm-snow'; cv.setAttribute('aria-hidden', 'true');
     D.body.appendChild(cv); cx = cv.getContext('2d'); ready = true; size();
-    var sl = D.createElement('div'); sl.id = 'xm-sleigh'; sl.setAttribute('aria-hidden', 'true'); sl.innerHTML = F.sleigh; D.body.appendChild(sl);
+    var oldSl = D.getElementById('xm-sleigh'); if (oldSl) oldSl.remove();
     var rt; addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(size, 200); });
     D.addEventListener('visibilitychange', function () { if (D.hidden) { if (raf) { cancelAnimationFrame(raf); raf = 0; } } else wake(); });
     D.addEventListener('click', function (e) {
@@ -32448,7 +32699,7 @@ html.perf-low #xm-sleigh *,html.is-scrolling #xm-sleigh *{animation-play-state:p
       if (c) { burst(e.clientX, e.clientY); setTimeout(function () { burst(e.clientX - 40, e.clientY - 20); }, 180); setTimeout(function () { burst(e.clientX + 40, e.clientY - 30); }, 360); }
     }, true);
     new MutationObserver(sched).observe(D.body, { childList: true, subtree: true });
-    setInterval(function () { if (ON && !D.hidden) updCount(); }, 20000);
+    setInterval(function () { if (ON && !D.hidden) updCount(); }, 1000);
   }
   function apply() {
     R.classList.toggle('xmas', ON);
@@ -32459,7 +32710,7 @@ html.perf-low #xm-sleigh *,html.is-scrolling #xm-sleigh *{animation-play-state:p
     on: function () { ON = true; put2(KEY, '1'); apply(); },
     off: function () { ON = false; put2(KEY, '0'); apply(); },
     snow: function (v) { SNOW = !!v; put2(SK, SNOW ? '1' : '0'); wake(); },
-    burst: burst
+    burst: burst, dust: function (x, y, n) { dust(x, y, n, 20); }, ny: function () { openNY(); }
   };
   if (D.body) apply(); else D.addEventListener('DOMContentLoaded', apply);
 })();
@@ -32477,6 +32728,225 @@ html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______
 /* skeleton edge/surface = same as the real card */
 html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .skel-game-card{background:var(--surface)!important;border-color:var(--glass-border,var(--border))!important;box-shadow:0 2px 10px rgba(0,0,0,.08)!important}
 html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .skel-game-card{border-color:rgba(255,255,255,.08)!important;box-shadow:0 2px 10px rgba(0,0,0,.35)!important}
+</style>
+
+<style id="gx-redesign-2026-12">
+/* ===== 1) Square ON | / OFF O toggle (push, haptic, robot play) ===== */
+html:not(#_) .push-toggle{width:58px;height:32px;border-radius:10px;padding:3px;border:1px solid rgba(100,116,139,.35);
+  background:linear-gradient(180deg,#e9edf3,#d9dfe8);box-shadow:inset 0 1px 3px rgba(15,23,42,.18);transition:background .22s ease,border-color .22s ease}
+html:not(#_) .push-toggle.on{background:linear-gradient(180deg,#34d27b,#16a34a);border-color:#15803d;box-shadow:inset 0 1px 3px rgba(0,0,0,.25),0 0 0 3px rgba(34,197,94,.16)}
+html:not(#_) .push-toggle:not(.on){background:linear-gradient(180deg,#fde4e4,#f9c9c9);border-color:#e58a8a}
+html[data-theme="dark"]:not(#_) .push-toggle:not(.on){background:linear-gradient(180deg,#4a2a30,#3a1f25);border-color:#7f3a45}
+html:not(#_) .push-toggle .push-toggle-thumb{width:24px;height:24px;border-radius:7px;background:#fff;color:#dc2626;
+  box-shadow:0 2px 5px rgba(0,0,0,.28);transition:transform .25s cubic-bezier(.4,1.5,.4,1);position:relative}
+html:not(#_) .push-toggle.on .push-toggle-thumb{transform:translateX(26px);color:#16a34a}
+html:not(#_) .push-toggle .push-toggle-thumb>*{display:none!important}
+/* OFF = ring "O" */
+html:not(#_) .push-toggle .push-toggle-thumb::after{content:"";width:11px;height:11px;border:2.6px solid currentColor;border-radius:50%;box-sizing:border-box}
+/* ON = bar "|" */
+html:not(#_) .push-toggle.on .push-toggle-thumb::after{width:3px;height:13px;border:0;border-radius:2px;background:currentColor}
+
+/* ===== 2) Contact Admin: crisp SVG icon tiles ===== */
+#support-panel-admin .sa-btn{padding:12px 14px;border-radius:18px;gap:14px;background:linear-gradient(180deg,var(--surface),var(--surface-alt));box-shadow:0 2px 8px rgba(15,23,42,.06)}
+#support-panel-admin .sa-ico{width:46px;height:46px;border-radius:15px;position:relative;box-shadow:0 6px 14px -4px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+#support-panel-admin .sa-ico::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle at 28% 18%,rgba(255,255,255,.38),transparent 55%)}
+#support-panel-admin .sa-ico svg{position:relative;width:24px;height:24px}
+#support-panel-admin .sa-ico.tg{background:linear-gradient(145deg,#37bbfe,#007dbb)}
+#support-panel-admin .sa-ico.ms{background:linear-gradient(145deg,#00b2ff,#006aff 55%,#a334fa)}
+#support-panel-admin .sa-ico.bot{background:linear-gradient(145deg,#34d27b,#0f8a3c)}
+#support-panel-admin .sa-ico.ch{background:linear-gradient(145deg,#ffc247,#f2760a)}
+#support-panel-admin .sa-btn b{font-size:14.5px;font-weight:600}
+#support-panel-admin .sa-btn small{font-size:12px}
+#support-panel-admin .sa-btn[data-sa="ms"]::after,#support-panel-admin .sa-btn[data-sa="bot"]::after,#support-panel-admin .sa-btn[data-sa="ch"]::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2.2px solid var(--text-muted,#94a3b8);border-top:2.2px solid var(--text-muted,#94a3b8);transform:rotate(45deg);flex:0 0 auto;opacity:.7}
+
+/* ===== 3) Popular / Recently viewed cards: clean, not blocky ===== */
+html:not(#_):not(#__) .popular-scroll-wrap{gap:12px;padding:6px 4px 12px}
+html:not(#_):not(#__) .popular-scroll-wrap>.game-card,html:not(#_):not(#__) .popular-scroll-wrap>.popular-card{
+  flex:0 0 96px;padding:5px 5px 7px;border-radius:20px;border:1px solid rgba(255,255,255,.7)!important;
+  background:rgba(255,255,255,.72)!important;box-shadow:0 10px 18px -12px rgba(31,64,140,.45),0 1px 2px rgba(0,0,0,.06)!important;
+  -webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-theme="dark"]:not(#_):not(#__) .popular-scroll-wrap>.game-card,html[data-theme="dark"]:not(#_):not(#__) .popular-scroll-wrap>.popular-card{background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.12)!important}
+html:not(#_):not(#__) .popular-scroll-wrap .game-card-img-wrap{width:100%;aspect-ratio:1/1;height:auto;border-radius:15px;overflow:hidden;box-shadow:0 4px 10px -4px rgba(0,0,0,.35)}
+html:not(#_):not(#__) .popular-scroll-wrap .game-card-img-wrap img{width:100%;height:100%;object-fit:cover;image-rendering:auto}
+html:not(#_):not(#__) .popular-scroll-wrap .game-card .game-card-name{
+  display:block;margin-top:6px;padding:0 4px!important;line-height:20px!important;height:20px;border-radius:10px!important;
+  font-size:10.5px!important;font-weight:600!important;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:linear-gradient(180deg,#3b82f6,#1d4ed8)!important;color:#fff!important}
+html:not(#_):not(#__) #popular-games-scroll .game-card{border:1.5px solid transparent!important;
+  background:linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(135deg,#ffb25c,#ff6a8d) border-box!important}
+</style>
+
+<style id="gx-solid-2026-12">
+/* ===== Solid, matte panels: nothing behind shows through ===== */
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .gx-card > .gx-bg{background:linear-gradient(180deg,#f8faff 0%,#edf2fb 100%)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  border:1px solid #ffffff!important;box-shadow:0 14px 28px -16px rgba(31,54,90,.35),0 1px 0 #fff inset!important}
+html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .gx-card > .gx-bg{background:linear-gradient(180deg,#1b2848 0%,#121c36 100%)!important;border:1px solid rgba(255,255,255,.08)!important;box-shadow:0 14px 28px -14px rgba(0,0,0,.7)!important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .gx-pill{background:#ffffff!important;box-shadow:0 2px 8px -3px rgba(31,54,90,.18),inset 0 0 0 1px rgba(var(--tc,10,108,255),.14)!important}
+html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .gx-pill{background:#233358!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)!important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .bullet-chat-wrapper,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .xm-count,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .__none{background:linear-gradient(180deg,#ffffff,#f1f5fc)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  border:1px solid #e3e9f4!important;box-shadow:0 10px 22px -14px rgba(31,54,90,.4)!important}
+html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .bullet-chat-wrapper,
+html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .xm-count,
+html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .__none{background:linear-gradient(180deg,#1d2a4b,#141f3b)!important;border-color:rgba(255,255,255,.08)!important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .dash-guide-step{background:linear-gradient(150deg,rgba(var(--sc),.13),rgba(var(--sc),.04)),#ffffff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .dash-guide-step{background:linear-gradient(150deg,rgba(var(--sc),.22),rgba(var(--sc),.08)),#1a2644!important}
+/* popular keeps its gradient ring but on a solid fill */
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) #popular-games-scroll .game-card{background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#ffb25c,#ff6a8d) border-box!important}
+html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) #popular-games-scroll .game-card{background:linear-gradient(#1f2d52,#1f2d52) padding-box,linear-gradient(135deg,#ffb25c,#ff6a8d) border-box!important}
+
+/* ===== Remove the Santa hat from the logo ===== */
+html .logo-icon-wrap .xm-deco,html .xm-lhat,html #header-logo .xm-deco,html .header .logo .xm-deco{display:none!important}
+</style>
+
+<style id="gx-glass-2026-12">
+/* ===== Glass style (frosted, tinted) for header, nav, profile, game cards, tabs ===== */
+:root{--gl-tint:rgba(var(--accent-rgb),.10);--gl-fill:linear-gradient(135deg,rgba(255,255,255,.58),rgba(255,255,255,.30));--gl-edge:rgba(255,255,255,.75);--gl-sh:0 12px 30px -12px rgba(31,54,90,.38),inset 0 1px 1px rgba(255,255,255,.85),inset 0 -6px 12px rgba(var(--accent-rgb),.06);--gl-blur:blur(18px) saturate(180%)}
+html[data-theme="dark"]{--gl-fill:linear-gradient(135deg,rgba(40,62,110,.62),rgba(20,34,68,.50));--gl-edge:rgba(255,255,255,.16);--gl-sh:0 12px 30px -12px rgba(0,3,10,.65),inset 0 1px 1px rgba(255,255,255,.10),inset 0 -6px 12px rgba(0,0,0,.25)}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .header,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .bottom-nav,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .mini-profile-bar,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) #profile .profile-card{background:var(--gl-fill),var(--gl-tint)!important;-webkit-backdrop-filter:var(--gl-blur)!important;backdrop-filter:var(--gl-blur)!important;border:1px solid var(--gl-edge)!important;box-shadow:var(--gl-sh)!important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) #profile .profile-card::before,html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) #profile .profile-card::after{}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .popular-scroll-wrap > .game-card,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .popular-scroll-wrap > .popular-card,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .games-grid-scroll .game-card,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .cards-grid .game-card,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) #popular-games-scroll .game-card{background:var(--gl-fill),var(--gl-tint)!important;border:1.5px solid var(--gl-edge)!important;box-shadow:0 0 0 1px rgba(var(--accent-rgb),.22),var(--gl-sh)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .pkg-type-tabs,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .history-status-tabs,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .game-subtab-bar,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .wseg,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .wtx-tabs,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .pay-type-tabs,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .ev-tabs,
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .prov-tabs{background:var(--gl-fill),var(--gl-tint)!important;-webkit-backdrop-filter:var(--gl-blur)!important;backdrop-filter:var(--gl-blur)!important;border:1px solid var(--gl-edge)!important;box-shadow:var(--gl-sh)!important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .wtx-chip:not(.active),
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .pay-type-tab:not(.active){background:rgba(255,255,255,.28)!important;border-color:var(--gl-edge)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .wtx-chip:not(.active),html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .pay-type-tab:not(.active){background:rgba(255,255,255,.06)!important}
+/* ===== Sleigh removed; Santa hats replaced by candy canes ===== */
+html #xm-sleigh{display:none!important}
+html.xmas .xm-cane{width:11px;height:22px;left:6px;top:-5px;transform:rotate(-18deg);z-index:6}
+html.xmas .xm-cane2{width:13px;height:24px;left:-3px;top:-10px;transform:rotate(-22deg)}
+html.xmas .xm-lhat{display:none!important}
+</style>
+
+<style id="gx-ny-2027">
+/* ===== Skeleton cards = same box / radius / glass as the real game cards ===== */
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) .games-grid-scroll .skel-game-card{border:1.5px solid var(--gl-edge)!important;background:var(--gl-fill),var(--gl-tint)!important;box-shadow:0 0 0 1px rgba(var(--accent-rgb),.22),var(--gl-sh)!important;border-radius:7px!important;padding:3px!important;box-sizing:border-box}
+html[data-frad="sharp"] .games-grid-scroll .skel-game-card{border-radius:8px!important}
+html[data-frad="round"] .games-grid-scroll .skel-game-card{border-radius:28px!important}
+html[data-frad] .games-grid-scroll .skel-game-card .skel-img{border-radius:18px!important}
+html[data-frad] .games-grid-scroll .skel-game-card .skel-name{border-radius:10px!important}
+
+/* ===== Countdown card redesign ===== */
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) #dashboard .xm-count{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"fig ttl" "tiles tiles" "bar bar";gap:8px 12px;align-items:center;padding:12px 12px 12px;min-height:0;margin:0 0 12px;border-radius:24px;overflow:hidden;position:relative;
+  background:radial-gradient(circle at 92% -10%,rgba(244,200,79,.30),transparent 46%),radial-gradient(circle at -5% 110%,rgba(214,69,69,.18),transparent 52%),var(--gl-fill),var(--gl-tint)!important;
+  border:1px solid var(--gl-edge)!important;box-shadow:var(--gl-sh)!important;-webkit-backdrop-filter:var(--gl-blur)!important;backdrop-filter:var(--gl-blur)!important}
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) #dashboard .xm-count::before{content:"";position:absolute;left:14px;right:14px;top:0;bottom:auto;width:auto;height:3px;border-radius:0 0 6px 6px;background:linear-gradient(90deg,#D64545,#F4C84F,#2E8B57,#4DA3FF);opacity:.9}
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) #dashboard .xm-count .xm-cfig{position:relative;left:auto;bottom:auto;grid-area:fig;width:44px;height:58px;margin:0}
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) #dashboard .xm-count .xm-ctl{grid-area:ttl;min-width:0}
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) #dashboard .xm-count .xm-ctl b{font-size:17px;font-weight:700;letter-spacing:.2px;background:linear-gradient(90deg,var(--xm-red),#E08A2E 60%,var(--xm-green));-webkit-background-clip:text;background-clip:text;color:transparent}
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) #dashboard .xm-count .xm-ctl span{font-size:12px;margin-top:2px;color:var(--text-secondary)}
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) #dashboard .xm-count .xm-ctv{grid-area:tiles;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) #dashboard .xm-count .xm-ctv i{min-width:0;padding:8px 2px 6px;border-radius:16px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.6);background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(214,69,69,.12));color:#C23A3A;box-shadow:inset 0 1px 1px rgba(255,255,255,.8),0 6px 14px -10px rgba(214,69,69,.6)}
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) #dashboard .xm-count .xm-ctv i:nth-child(2){background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(46,139,87,.14));color:#25794A;box-shadow:inset 0 1px 1px rgba(255,255,255,.8),0 6px 14px -10px rgba(46,139,87,.6)}
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) #dashboard .xm-count .xm-ctv i:nth-child(3){background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(233,185,73,.2));color:#8A6508;box-shadow:inset 0 1px 1px rgba(255,255,255,.8),0 6px 14px -10px rgba(201,154,44,.7)}
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) #dashboard .xm-count .xm-ctv i:nth-child(4){background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(77,163,255,.18));color:#1F66B8;box-shadow:inset 0 1px 1px rgba(255,255,255,.8),0 6px 14px -10px rgba(47,127,216,.7)}
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) #dashboard .xm-count .xm-ctv i::after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(255,255,255,.55);opacity:.7}
+html.xmas[data-theme="dark"] #dashboard .xm-count .xm-ctv i{border-color:rgba(255,255,255,.14);background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(214,69,69,.2));color:#FF9A9A;box-shadow:inset 0 1px 1px rgba(255,255,255,.1)}
+html.xmas[data-theme="dark"] #dashboard .xm-count .xm-ctv i:nth-child(2){background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(46,139,87,.26));color:#7FE0A8}
+html.xmas[data-theme="dark"] #dashboard .xm-count .xm-ctv i:nth-child(3){background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(233,185,73,.22));color:#F2D27A}
+html.xmas[data-theme="dark"] #dashboard .xm-count .xm-ctv i:nth-child(4){background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(77,163,255,.24));color:#9CCBFF}
+#dashboard .xm-ctv em{font-style:normal;font-size:23px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;display:block}
+#dashboard .xm-ctv em.tk{animation:nyTick .35s ease-out}
+#dashboard .xm-ctv small{font-size:10px;margin-top:1px}
+.xm-cbar{grid-area:bar;height:5px;border-radius:5px;background:rgba(var(--accent-rgb),.16);overflow:hidden}
+.xm-cbar span{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,#D64545,#F4C84F,#2E8B57);transition:width .8s linear}
+.xm-ctv i.boom{animation:nyBoom 1s ease-in forwards}
+.ny-cardgift{grid-area:tiles;display:flex;align-items:center;justify-content:center;gap:12px;height:72px;border-radius:20px;border:1px solid rgba(255,255,255,.7);cursor:pointer;color:#7A4B00;font:inherit;font-size:14px;font-weight:700;background:linear-gradient(135deg,rgba(255,236,170,.9),rgba(244,200,79,.55));box-shadow:0 0 0 0 rgba(244,200,79,.6),inset 0 1px 1px rgba(255,255,255,.9);animation:nyPulse 1.8s ease-out infinite}
+.ny-cardgift.pop svg{animation:nyPop .8s cubic-bezier(.3,1.6,.5,1) both}
+.ny-cardgift svg{width:44px;height:48px;overflow:visible;animation:nyBob 1.4s ease-in-out infinite}
+.ny-replay{grid-area:tiles;height:42px;border-radius:16px;border:1px solid var(--gl-edge);background:rgba(var(--accent-rgb),.14);color:var(--accent);font:inherit;font-weight:600;font-size:13px;cursor:pointer}
+@keyframes nyTick{0%{transform:translateY(-5px);opacity:.3}100%{transform:none;opacity:1}}
+@keyframes nyBoom{0%{transform:scale(1);filter:brightness(1)}35%{transform:scale(1.18);filter:brightness(1.8)}100%{transform:scale(.2);opacity:0;filter:brightness(2.4)}}
+@keyframes nyPulse{0%{box-shadow:0 0 0 0 rgba(244,200,79,.65),inset 0 1px 1px rgba(255,255,255,.9)}100%{box-shadow:0 0 0 16px rgba(244,200,79,0),inset 0 1px 1px rgba(255,255,255,.9)}}
+@keyframes nyPop{0%{transform:scale(0) rotate(-30deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes nyBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+
+/* ===== New Year overlay ===== */
+#xm-ny{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff;background:radial-gradient(ellipse at 50% 30%,#1b2f5e 0%,#0a1330 55%,#050a1c 100%);animation:nyIn .5s ease both}
+#xm-ny::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(1.5px 1.5px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 20%,#fff,transparent),radial-gradient(1.5px 1.5px at 40% 72%,rgba(255,255,255,.7),transparent),radial-gradient(1px 1px at 85% 60%,#fff,transparent),radial-gradient(1px 1px at 10% 82%,rgba(255,255,255,.7),transparent),radial-gradient(1.5px 1.5px at 58% 10%,#fff,transparent);animation:nyTw 3s ease-in-out infinite}
+#xm-ny canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ny-close{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;z-index:5;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.14);color:#fff;font-size:24px;line-height:1;cursor:pointer}
+.ny-stage{position:relative;z-index:2;width:min(92vw,360px);height:min(78vh,470px)}
+.ny-gift{position:absolute;left:50%;top:50%;width:170px;height:182px;margin:-91px 0 0 -85px;transition:transform .8s cubic-bezier(.3,1.2,.4,1);animation:nyDrop .8s cubic-bezier(.3,1.5,.5,1) backwards}
+.ny-gift svg{position:relative;z-index:1;width:100%;height:100%;overflow:visible}
+.ny-gift.shake{animation:nyShake .9s ease-in-out}
+.ny-lid{transform-box:fill-box;transform-origin:50% 100%;transition:transform .8s cubic-bezier(.3,1.3,.5,1),opacity .8s}
+.ny-gift.open .ny-lid{transform:translate(22px,-130px) rotate(26deg);opacity:0}
+.ny-gift.min{transform:translateY(172px) scale(.46)}
+.ny-rays{position:absolute;left:50%;top:42%;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 0deg,rgba(255,226,140,.5) 0 8deg,transparent 8deg 22deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 66%);mask:radial-gradient(circle,#000 0,transparent 66%)}
+.ny-gift.open .ny-rays{animation:nyRays 3.4s ease-out forwards}
+.ny-slot{position:absolute;left:50%;top:40%;display:flex;gap:9px;padding:14px;border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.3);box-shadow:0 20px 50px -14px rgba(0,0,0,.7),inset 0 1px 1px rgba(255,255,255,.35),0 0 44px rgba(244,200,79,.2);opacity:0;transform:translate(-50%,-30%) scale(.7);transition:opacity .5s,transform .7s cubic-bezier(.3,1.4,.5,1)}
+.ny-slot.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.ny-reel{position:relative;width:58px;height:84px;border-radius:15px;overflow:hidden;background:linear-gradient(180deg,#0b1430,#1a2a56 50%,#0b1430);border:2px solid #F4C84F;box-shadow:inset 0 0 14px rgba(0,0,0,.7),0 0 12px rgba(244,200,79,.28)}
+.ny-reel::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(5,10,28,.8),transparent 30%,transparent 70%,rgba(5,10,28,.8))}
+.ny-strip{will-change:transform}
+.ny-strip b{display:block;height:84px;line-height:84px;text-align:center;font-size:50px;font-weight:700;color:#FFE9A0;font-variant-numeric:tabular-nums;text-shadow:0 0 14px rgba(255,214,90,.65)}
+.ny-reel.land{animation:nyLand .6s ease-out}
+.ny-greet{position:absolute;left:0;right:0;top:3%;text-align:center;opacity:0;transform:translateY(14px) scale(.9);transition:opacity .8s,transform .8s cubic-bezier(.3,1.4,.5,1)}
+.ny-greet.show{opacity:1;transform:none}
+.ny-greet b{display:block;font-size:27px;font-weight:700;background:linear-gradient(90deg,#FFE9A0,#fff,#FFD35A);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ny-greet span{display:block;margin-top:4px;font-size:15px;color:#d8e6ff}
+@keyframes nyIn{from{opacity:0}to{opacity:1}}
+@keyframes nyTw{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes nyDrop{from{transform:translateY(-90px) scale(.5);opacity:0}to{transform:none;opacity:1}}
+@keyframes nyShake{0%,100%{transform:rotate(0)}15%{transform:rotate(-7deg) scale(1.04)}30%{transform:rotate(7deg) scale(1.06)}45%{transform:rotate(-8deg) scale(1.08)}60%{transform:rotate(8deg) scale(1.1)}80%{transform:rotate(-4deg) scale(1.08)}}
+@keyframes nyRays{0%{opacity:0;transform:scale(.3) rotate(0)}20%{opacity:1}100%{opacity:0;transform:scale(1.15) rotate(70deg)}}
+@keyframes nyLand{0%{transform:scale(1)}40%{transform:scale(1.14);box-shadow:inset 0 0 14px rgba(0,0,0,.7),0 0 30px rgba(255,214,90,.9)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.ny-cardgift,.ny-cardgift svg{animation:none}}
+</style>
+
+<style id="gx-ny-2027-v2">
+/* ===== Skeleton grid = exactly the same corners as the real game grid (no more extra-round blocks) ===== */
+html[data-frad="sharp"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________) .games-grid-scroll .skel-game-card{border-radius:8px!important}
+html[data-frad="sharp"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________) .games-grid-scroll .skel-game-card .skel-img,
+html[data-frad="sharp"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________) .games-grid-scroll .skel-game-card .skel-name{border-radius:5px!important}
+html[data-frad="round"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________) .games-grid-scroll .skel-game-card{border-radius:28px!important}
+html[data-frad="round"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________) .games-grid-scroll .skel-game-card .skel-img{border-radius:10px!important}
+html[data-frad="round"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________) .games-grid-scroll .skel-game-card .skel-name{border-radius:8px!important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________) .games-grid-scroll .skel-game-card{box-sizing:border-box;padding:3px!important;border-width:1.5px!important;border-style:solid}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________) .games-grid-scroll .skel-game-card .skel-img{width:100%;height:auto;aspect-ratio:1/1;margin:0;display:block}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________) .games-grid-scroll .skel-game-card .skel-name{height:22px!important;margin:4px 0 0!important}
+
+/* ===== Figures removed ===== */
+html .xm-cfig,html .xm-figs{display:none!important}
+
+/* ===== Countdown card v2: small, flat, one tidy strip ===== */
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________) #dashboard .xm-count{
+  grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"ttl tiles" "bar bar";gap:7px 10px;padding:10px 12px 9px;margin:0 0 10px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(255,255,255,.92),rgba(238,244,255,.86))!important;border:1px solid rgba(180,200,235,.55)!important;box-shadow:0 8px 18px -14px rgba(31,54,90,.45)!important}
+html.xmas[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________) #dashboard .xm-count{background:linear-gradient(135deg,#1d2a4b,#16223f)!important;border-color:rgba(255,255,255,.1)!important}
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________) #dashboard .xm-count::before{left:12px;right:12px;height:2px;opacity:.75}
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________) #dashboard .xm-count .xm-ctl b{font-size:14px;line-height:1.2}
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________) #dashboard .xm-count .xm-ctl span{font-size:10.5px;line-height:1.35;margin-top:1px}
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________) #dashboard .xm-count .xm-ctv{display:flex;gap:3px}
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________) #dashboard .xm-count .xm-ctv i{width:31px;flex:0 0 31px;padding:3px 0 2px;border-radius:7px;text-align:center;box-shadow:none}
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________):not(#__________) #dashboard .xm-count .xm-ctv i::after{display:none}
+#dashboard .xm-count .xm-ctv em{font-size:13px;line-height:1.1}
+#dashboard .xm-count .xm-ctv small{font-size:7.5px;margin-top:0;line-height:1.2;white-space:nowrap}
+#dashboard .xm-count .xm-cbar{height:3px}
+html.xmas #dashboard .xm-count .ny-cardgift{grid-area:tiles;height:40px;width:auto;padding:0 12px;gap:8px;border-radius:12px;font-size:11px}
+html.xmas #dashboard .xm-count .ny-cardgift svg{width:26px;height:28px}
+html.xmas #dashboard .xm-count .ny-replay{grid-area:tiles;height:32px;padding:0 12px;border-radius:10px;font-size:11px}
+#dashboard .xm-count.ny-melt .xm-ctl{opacity:.85}
+
+/* ===== Slot boxes: square cells ===== */
+.ny-slot{gap:10px;padding:12px;border-radius:18px}
+.ny-reel{width:62px;height:62px;border-radius:10px;border-width:2px}
+.ny-strip b{height:62px;line-height:62px;font-size:38px}
 </style>
 </body>
 </html>
