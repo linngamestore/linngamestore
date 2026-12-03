@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script id="xmas-early">(function(){try{var q=location.search.match(/[?&]xmas=([01])/),v=q?q[1]:localStorage.getItem("linn_xmas"),d=new Date(),m=d.getMonth(),n=d.getDate(),s=(m===11&&n>=1)||(m===0&&n<=7);if(v===null?s:v==="1")document.documentElement.classList.add("xmas")}catch(e){}})();</script>
+
 <script id="hidden-timer-guard">
 /* Fast timers (<=1s) skip their work while the tab/app is in the background. */
 (function(){var si=window.setInterval;window.setInterval=function(f,ms){var a=[].slice.call(arguments,2);if(typeof f==='function'&&ms<=1000){return si.apply(window,[function(){if(document.hidden)return;return f.apply(this,arguments)},ms].concat(a))}return si.apply(window,[f,ms].concat(a))}})();
@@ -579,6 +581,14 @@
         html.vt-running, html.vt-running body { transition: none !important; }
         html.vt-running::view-transition-old(root), html.vt-running::view-transition-new(root) {
             animation: none; mix-blend-mode: normal;
+        }
+        /* Theme switch smoothness: for the whole transition (not just the first 380ms) freeze CSS loops,
+           colour transitions and backdrop blur, so each frame only has to draw the reveal itself. */
+        html.vt-freeze:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) *,
+        html.vt-freeze:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) *::before,
+        html.vt-freeze:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________):not(#_________) *::after {
+            animation-play-state: paused !important; transition: none !important;
+            -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
         }
         html.vt-running::view-transition-old(root) { z-index: 1; }
         html.vt-running::view-transition-new(root) { z-index: 2; }
@@ -5002,6 +5012,14 @@ html[data-theme="dark"] .admin-status-bar.online-text {
 }
 html[data-theme="dark"] .admin-status-bar.online-text #admin-status-text { color: #4ade80; text-shadow: none; }
 html[data-theme="dark"] .admin-status-dot.online { background: #4ade80; box-shadow: none; }
+/* Admin online: the dot beats gently and sends out a slow wave (transform + opacity only, so it stays smooth) */
+html:not(#_):not(#__) .admin-status-dot.online { position: relative; animation: adminDotBeat 2.4s ease-in-out infinite; }
+html:not(#_):not(#__) .admin-status-dot.online::before,
+html:not(#_):not(#__) .admin-status-dot.online::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; opacity: 0; pointer-events: none; animation: adminDotWave 2.4s ease-out infinite; }
+html:not(#_):not(#__) .admin-status-dot.online::after { animation-delay: 1.2s; }
+@keyframes adminDotBeat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.25); } 30% { transform: scale(1); } }
+@keyframes adminDotWave { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(3); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html:not(#_):not(#__) .admin-status-dot.online, html:not(#_):not(#__) .admin-status-dot.online::before, html:not(#_):not(#__) .admin-status-dot.online::after { animation: none; } }
 
 /* ===== Wallet login: full-screen "Welcome Back" page (replaces the bottom-sheet popup) ===== */
 #wallet-google-gate-overlay.lg-page {
@@ -10229,7 +10247,7 @@ html.is-scrolling .pwa-promo::after,html.is-scrolling .pwa-ico{animation-play-st
                 prov_new_badge: 'NEW',
                 prov_soon_badge: 'Soon', prov_soon_bot: 'AI BOT IS SETTING UP', prov_soon_title: 'Coming Soon', prov_soon_text: 'This server is not open yet. It will be available very soon - for now please use Provider 1.', prov_soon_btn: 'Go to Provider 1',
                 prov_desc_p3: 'Provider 3 server (JCPlays). Redeem-code vouchers.',
-                title_all_games: 'All Games', title_popular: 'Popular',
+                title_all_games: 'All Games', btn_all_games: 'All Games', title_popular: 'Popular',
                 title_vouchers: 'Vouchers & Gift Cards', title_software: 'Software',
                 title_guide: 'Top-Up in 4 Steps', dash_orders: 'Orders',
                 dash_step1: 'Choose your game and package', dash_step2: 'Enter your In-Game ID',
@@ -10458,7 +10476,7 @@ html.is-scrolling .pwa-promo::after,html.is-scrolling .pwa-ico{animation-play-st
                 prov_new_badge: 'အသစ်',
                 prov_soon_badge: 'မကြာမီ', prov_soon_bot: 'AI BOT ပြင်ဆင်နေပါတယ်', prov_soon_title: 'မကြာမီ ဖွင့်မည်', prov_soon_text: 'ဒီ server ကို မဖွင့်သေးပါဘူး။ မကြာခင် ဖွင့်ပေးပါမယ် — ခုလောလောဆယ် Provider 1 ကို အသုံးပြုပေးပါ။', prov_soon_btn: 'Provider 1 သို့သွားမည်',
                 prov_desc_p3: 'Provider 3 server (JCPlays) — Redeem code voucher များ။',
-                title_all_games: 'ဂိမ်းအားလုံး', title_popular: 'ခေတ်စားနေသော',
+                title_all_games: 'ဂိမ်းအားလုံး', btn_all_games: 'ဂိမ်းအားလုံး', title_popular: 'ခေတ်စားနေသော',
                 title_vouchers: 'ဗောက်ချာနှင့် လက်ဆောင်ကတ်များ', title_software: 'ဆော့ဖ်ဝဲ',
                 title_guide: '၄ ဆင့်နဲ့ Top-Up လုပ်ပါ', dash_orders: 'အော်ဒါများ',
                 dash_step1: 'ဂိမ်းနှင့် Package ရွေးပါ', dash_step2: 'သင့် In-Game ID ရိုက်ထည့်ပါ',
@@ -11620,14 +11638,21 @@ html.is-scrolling .pwa-promo::after,html.is-scrolling .pwa-ico{animation-play-st
         //  reason (for invalid): 'server' (server doesn't match) | 'id' (ID/ID+server not found)
         //  reason (for unknown): 'unavailable' (busy/auth/5xx) | 'network' (fetch failed)
         // Non-2xx like 400/404/422 from the API are a real "not found" answer, not an outage.
+        // Myanmar ISPs / networks can block api.g2bulk.com directly, so public G2Bulk POSTs go through the
+        // Worker (/g2bulk/<path>) first; falls back to the direct call only if the route is missing (404) or unreachable.
+        async function g2bulkPost(path, payload) {
+            const base = (typeof TELEGRAM_BOT_WORKER_URL !== 'undefined' ? TELEGRAM_BOT_WORKER_URL : 'https://linnmanagebot.linngamestore.workers.dev');
+            const init = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
+            try {
+                const r = await fetch(base + '/g2bulk/' + path, init);
+                if (r.status !== 404) return r;
+            } catch (e) { /* Worker unreachable - fall through */ }
+            return fetch('https://api.g2bulk.com/v1/games/' + path, init);
+        }
         async function g2bulkCheckPlayer(game, playerId, serverId, charname) {
             let res;
             try {
-                res = await fetch('https://api.g2bulk.com/v1/games/checkPlayerId', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ game, user_id: playerId, server_id: serverId || undefined, charname: charname || undefined })
-                });
+                res = await g2bulkPost('checkPlayerId', { game, user_id: playerId, server_id: serverId || undefined, charname: charname || undefined });
             } catch (e) {
                 return { outcome: 'unknown', reason: 'network', status: 0 };
             }
@@ -12085,11 +12110,7 @@ html.is-scrolling .pwa-promo::after,html.is-scrolling .pwa-ico{animation-play-st
         function g2bulkFetchServers(code) {
             if (!code) return Promise.resolve([]);
             if (g2bulkServerCache[code]) return g2bulkServerCache[code];
-            g2bulkServerCache[code] = fetch('https://api.g2bulk.com/v1/games/servers', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ game: code })
-            }).then(async res => {
+            g2bulkServerCache[code] = g2bulkPost('servers', { game: code }).then(async res => {
                 if (!res.ok) { if (res.status !== 403) delete g2bulkServerCache[code]; return []; } // 403 = this game has no server list (cached); 429/5xx = transient, retry next time
                 let data = null;
                 try { data = await res.json(); } catch (e) { return []; }
@@ -23858,10 +23879,10 @@ html.is-scrolling .pwa-promo::after,html.is-scrolling .pwa-ico{animation-play-st
             let veil = null;
             const cleanup = () => {
                 if (cleaned) return; cleaned = true;
-                root.classList.remove('vt-running');
+                root.classList.remove('vt-running', 'vt-freeze');
                 if (veil && veil.parentNode) veil.parentNode.removeChild(veil);
             };
-            root.classList.add('vt-running'); // plain colour fade off; the motion below replaces it
+            root.classList.add('vt-running', 'vt-freeze'); // plain colour fade off; the motion below replaces it
             setTimeout(cleanup, 1500);        // safety net: never leave a veil / class behind
             try {
                 if (kind === 'circle') {
@@ -23907,10 +23928,10 @@ html.is-scrolling .pwa-promo::after,html.is-scrolling .pwa-ico{animation-play-st
                 return;
             }
             let finished = false;
-            const done = () => { if (finished) return; finished = true; root.classList.remove('vt-running'); };
+            const done = () => { if (finished) return; finished = true; root.classList.remove('vt-running', 'vt-freeze'); };
             root.classList.add('vt-running');
             try {
-                const t = document.startViewTransition(() => { setThemeSmooth(theme); });
+                const t = document.startViewTransition(() => { root.classList.add('vt-freeze'); setThemeSmooth(theme); });
                 t.ready.then(() => {
                     const pe = '::view-transition-new(root)';
                     if (kind === 'circle') {
@@ -26485,7 +26506,7 @@ document.addEventListener('animationend', function (e) {
       el.classList.toggle('active', i===cur);
     });
   }
-  setInterval(tick,350);
+  setInterval(tick,1000);
 
   function eta(){
     var el=document.getElementById('detail-eta-hint'); if(!el)return;
@@ -26494,7 +26515,7 @@ document.addEventListener('animationend', function (e) {
     try{ if(typeof selectedPackage!=='undefined' && selectedPackage && window.etaText) txt=window.etaText(typeof selectedGameName!=='undefined'?selectedGameName:null); }catch(e){}
     if(txt){ if(el.textContent!==txt)el.textContent=txt; el.style.display=''; } else el.style.display='none';
   }
-  setInterval(eta,500);
+  setInterval(eta,1000);
   var T44='button,[role=button],.header-icon,.history-date-chip,.pkg-type-tab,.game-subtab-btn,.idg-clear,.pay-type-tab,.copy-btn';
   function tap(){
     /* Two phases (all reads, then all writes) - interleaving them forced a full layout for every single button. */
@@ -26551,7 +26572,7 @@ document.addEventListener('animationend', function (e) {
     if(be.textContent!==btn) be.textContent=btn;
     box.style.display='flex';
   }
-  setInterval(topupBox,500);
+  setInterval(topupBox,1000);
 
   /* ===== Voucher quantity ===== */
   var VQ_CAP=100, lastPkg=null;
@@ -26617,7 +26638,7 @@ document.addEventListener('animationend', function (e) {
   window.vqStep=function(d){ vqSet((Number(window.voucherQty)||1)+d); };
   window.vqTyping=function(el){ el.value=el.value.replace(/\D/g,'').slice(0,3); };
   window.vqCommit=function(el){ vqSet(el.value||1); el.value=window.voucherQty; };
-  setInterval(vqRender,400);
+  setInterval(vqRender,1000);
 
   /* Hold + / - to auto-count; speeds up the longer it is held. */
   (function(){
@@ -27504,7 +27525,7 @@ document.addEventListener('keydown',function(e){
   var _s=window.gzSyncAuthUI;
   window.gzSyncAuthUI=function(){ var r=typeof _s==='function'?_s.apply(this,arguments):undefined; check(); return r; };
   document.addEventListener('DOMContentLoaded',check);
-  setInterval(check,700);
+  setInterval(check,1500);
   setTimeout(function(){ var b=document.getElementById('mini-profile-bar'); if(b) b.classList.add('mpb-ready'); },9000);
 })();
 </script>
@@ -27719,7 +27740,7 @@ document.addEventListener('keydown',function(e){
     });
   }
   setTimeout(scan,1800);
-  setInterval(scan,2500);
+  setInterval(scan,6000);
   // safety: never leave anything hidden
   setTimeout(function(){ document.querySelectorAll('.rv:not(.rv-in)').forEach(function(el){ var r=el.getBoundingClientRect(); if(r.top<window.innerHeight) el.classList.add('rv-in'); }); },6000);
 })();
@@ -28844,6 +28865,8 @@ html[data-theme="dark"] .gx-in{background:linear-gradient(180deg,rgba(255,255,25
 html[data-theme="dark"] .gx-pill{background:rgba(255,255,255,.07)}
 .gx-tab{position:absolute;z-index:-2;left:65%;right:0;top:4px;height:26px;padding:0 22px 0 0;border-radius:6px 6px 0 0;display:flex;align-items:flex-start;justify-content:flex-end;color:#fff;font-size:11px;font-weight:700;line-height:17px;text-shadow:0 1px 2px rgba(16,77,164,.45);background:linear-gradient(90deg,#7bb0ff,#3d8cff);box-shadow:0 -3px 12px -3px rgba(77,149,255,.65);pointer-events:none}
 .gx-tab b{font-weight:700}
+.gx-tab-hit{position:absolute;z-index:5;left:65%;right:0;top:0;height:32px;padding:0;border:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html:not(#_):not(#__):not(#___) .gx-card .gx-tab.gx-tab-all{background:linear-gradient(90deg,#4da3ff,#0A6CFF)!important;box-shadow:0 -3px 12px -3px rgba(10,108,255,.6)!important}
 .gx-head{display:flex;align-items:center;gap:10px;padding:32px 22px 14px;margin:0}
 .gx-ibg{position:relative;flex:0 0 auto;width:36px;height:36px;margin:0 4px 0 0;border-radius:32%;display:flex;align-items:center;justify-content:center;background:linear-gradient(150deg,rgba(255,255,255,.98) 0%,rgba(236,244,255,.9) 55%,rgba(218,233,255,.82) 100%);border:1px solid rgba(255,255,255,.95);box-shadow:inset 0 1.5px 1px #fff,inset 0 -7px 12px -7px rgba(122,170,255,.35),0 8px 14px -6px rgba(59,138,244,.5)}
 .gx-ibg svg{width:26px!important;height:26px!important;display:block;overflow:visible;filter:drop-shadow(0 4px 4px rgba(59,138,244,.38))}
@@ -28921,6 +28944,14 @@ html[data-theme="dark"] .gx-ibg{background:linear-gradient(150deg,rgba(255,255,2
   /* folder tab on the top-right of a card */
   function addTab(card,html){var t=document.createElement('div');t.className='gx-tab';t.innerHTML=html;card.appendChild(t);return t}
 
+  /* Popular Games: blue "All Games" tab. The tab is painted behind the card, so a clear button on top takes the tap */
+  function addAllGamesTab(sec){
+    var label=lang()==='my'?'ဂိမ်းအားလုံး':'All Games';
+    addTab(sec,'<b><span data-i18n="btn_all_games">'+label+'</span> \u203a</b>').classList.add('gx-tab-all');
+    var b=document.createElement('button');b.type='button';b.className='gx-tab-hit';b.setAttribute('aria-label',label);
+    b.onclick=function(){showPage('home')};sec.appendChild(b);
+  }
+
   function head(ico,sk){var h=document.createElement('div');h.className='gx-head';h.innerHTML=ibg(ico)+'<div class="gx-ht"><div class="gx-sub" data-gx="'+sk+'"></div></div>';return h}
   function paintSubs(){document.querySelectorAll('.gx-sub[data-gx]').forEach(function(e){var s=SUB[e.getAttribute('data-gx')];if(s)e.textContent=s[lang()]})}
   /* a section that already has one <h2 class="title-header"> -> glass card with icon + title + subtitle */
@@ -28930,7 +28961,8 @@ html[data-theme="dark"] .gx-ibg{background:linear-gradient(150deg,rgba(255,255,2
     var hd=head(ico,sk),ht=hd.querySelector('.gx-ht');ht.insertBefore(h2,ht.firstChild);
     sec.classList.add('gx-card');sec.insertBefore(hd,sec.firstChild);paintSubs();
     var sc=sec.querySelector('.popular-scroll-wrap');
-    if(sc){var tb=addTab(sec,'<b></b>');var upd=function(){var n=sc.querySelectorAll('.game-card,.voucher-card').length;tb.firstChild.textContent=n;tb.style.display=n?'':'none'};upd();new MutationObserver(upd).observe(sc,{childList:true})}
+    if(sec.id==='popular-games-section'){addAllGamesTab(sec)}
+    else if(sc){var tb=addTab(sec,'<b></b>');var upd=function(){var n=sc.querySelectorAll('.game-card,.voucher-card').length;tb.firstChild.textContent=n;tb.style.display=n?'':'none'};upd();new MutationObserver(upd).observe(sc,{childList:true})}
   }
   /* a run of siblings (title row ... grid) -> one glass card; the title row keeps its search box */
   function glassRange(first,last,ico,sk){
@@ -29354,6 +29386,7 @@ html.perf-low .ev-sky{display:none}html.perf-low .ev-hl,html.perf-low .ev-halo,h
 .ev-hang{height:160px}
 .ev-ms .ic{border-radius:50%}
 </style>
+<style id="ev-icons">.evi{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;flex:none;overflow:visible}.ev-res .big .evi{width:1em;height:1em}.bx-pp .gift .evi{width:1em;height:1em}.ev-tab .evi{vertical-align:-.25em}.ev-bd .rk .evi{width:1.3em;height:1.3em;vertical-align:middle}</style>
 <script type="module" id="ev-js">
 const WORKER = 'https://linnmanagebot.linngamestore.workers.dev';
 const HIDE_PRIZES = true;   // true = prizes stay secret until the player wins them (set false to show prize names again)
@@ -29369,8 +29402,8 @@ const S = {
   gameT:'မီးပုံးဖမ်းပွဲ', goalTxt:'{s} စက္ကန့်အတွင်း မီးပုံး {g} လုံး ထိပါ။', score:'ဖမ်းမိ', time:'အချိန်', win:'ဂုဏ်ယူပါတယ်!', winS:'ဆုလဲတောင်းဆိုမှု ပို့ပြီးပါပြီ။ Admin စစ်ဆေးပြီး ဆုပေးပါမယ်။', lose:'နည်းနည်းလေး လိုသွားတယ်!', loseS:'{g} လုံးထဲက {n} လုံး ဖမ်းမိတယ်။', back:'နောက်သို့', resume:'ကစားနေတဲ့ ပွဲ ရှိနေပါတယ်။ ဆက်ကစားမလား?', cont:'ဆက်ကစားမယ်',
   pending:'Admin စစ်ဆေးနေဆဲ', paid:'ဆု ပေးပြီးပါပြီ', rejected:'အတည်မပြုပါ', loading:'ခဏစောင့်ပါ...', err:'အမှားဖြစ်သွားပါတယ်။ ပြန်စမ်းကြည့်ပါ။', login:'Event ပါဝင်ဖို့ အရင် Login ဝင်ပါ။', lim:'ဒီဆုကို ရပြီးသားပါ။', busy:'ကစားနေတဲ့ ပွဲ ရှိနေပါတယ်။', soldMsg:'ဒီဆု ကုန်သွားပါပြီ။', needMsg:'မီးပုံး မလောက်သေးပါ။', ok:'ပြီးပါပြီ!', gameEnd:'ပွဲပြီးပါပြီ' }
 };
-Object.assign(S.en, { boxT:'Mystery Box', tabEv:'Event', tabBox:'Box', boxStart:'Start a box', boxCost:'🏮 {n} per box', boxWaitI:'Opens after {t}', boxSlots:'{n} slot(s)', boxDayI:'Today {a}/{b}', boxSlot:'Box {n}', boxEmpty:'Empty slot', boxOpen:'Open', boxReady:'Ready to open!', boxLevels:'Prize levels', boxLevelsS:'Colour shows the level you win. The prize is revealed when the box opens.', boxMine:'My box prizes', cf:'Confirm', cancel:'Cancel', cfT:'Start a box?', cfS:'{n} lantern(s) will be used. The box opens after {t}. This cannot be undone.', boxOk:'Box started!', redeem:'Redeem', later:'Later', redeemOk:'Request sent! Admin will check and send your prize.', wonSt:'Won · tap Redeem', opening:'Opening the box…', congrats:'Congratulations!', youGot:'You won', redeemHint:'Tap Redeem to send your prize request to admin.', mBoxFull:'All box slots are busy.', mBoxDay:'Daily box limit reached.', mBoxLim:'Box limit reached.', mBoxNone:'No prizes left in this box.', mBoxWait:'The box is not ready yet.', noBox:'No box prizes yet.' });
-Object.assign(S.my, { boxT:'လျှို့ဝှက်ဆု Box', tabEv:'Event', tabBox:'Box', boxStart:'Box စတင်မယ်', boxCost:'🏮 {n} လုံး / Box', boxWaitI:'{t} စောင့်ရင် ပွင့်မယ်', boxSlots:'{n} ခု တပြိုင်နက်', boxDayI:'ဒီနေ့ {a}/{b}', boxSlot:'Box {n}', boxEmpty:'နေရာလွတ်', boxOpen:'ဖွင့်မယ်', boxReady:'ဖွင့်လို့ရပါပြီ!', boxLevels:'ဆုအဆင့်များ', boxLevelsS:'အရောင်က ရမယ့် ဆုအဆင့်ကို ပြပါတယ်။ ဆုကို Box ပွင့်မှ သိရပါမယ်။', boxMine:'ကျွန်ုပ်၏ Box ဆုများ', cf:'အတည်ပြုမယ်', cancel:'မလုပ်တော့ဘူး', cfT:'Box စတင်မလား?', cfS:'မီးပုံး {n} လုံး သုံးပါမယ်။ {t} စောင့်ပြီးရင် Box ပွင့်ပါမယ်။ ပြန်မရနိုင်ပါ။', boxOk:'Box စတင်ပြီးပါပြီ!', redeem:'ဆုလဲမယ်', later:'နောက်မှ', redeemOk:'ဆုလဲတောင်းဆိုမှု ပို့ပြီးပါပြီ။ Admin စစ်ဆေးပြီး ဆုပေးပါမယ်။', wonSt:'ရပြီ · ဆုလဲပါ', opening:'Box ဖွင့်နေပါတယ်…', congrats:'ဂုဏ်ယူပါတယ်!', youGot:'သင်ရတဲ့ဆု', redeemHint:'"ဆုလဲမယ်" ကို နှိပ်ပြီး Admin ဆီ ဆုလဲတောင်းဆိုမှု ပို့ပါ။', mBoxFull:'Box နေရာ အားလုံး အလုပ်လုပ်နေပါတယ်။', mBoxDay:'ဒီနေ့ Box ကန့်သတ်ချက် ပြည့်သွားပါပြီ။', mBoxLim:'Box အရေအတွက် ပြည့်သွားပါပြီ။', mBoxNone:'ဒီ Box အတွက် ဆု မကျန်တော့ပါ။', mBoxWait:'Box မပွင့်သေးပါ။', noBox:'Box ဆု မရသေးပါ။' });
+Object.assign(S.en, { boxT:'Mystery Box', tabEv:'Event', tabBox:'Box', boxStart:'Start a box', boxCost:'{n} per box', boxWaitI:'Opens after {t}', boxSlots:'{n} slot(s)', boxDayI:'Today {a}/{b}', boxSlot:'Box {n}', boxEmpty:'Empty slot', boxOpen:'Open', boxReady:'Ready to open!', boxLevels:'Prize levels', boxLevelsS:'Colour shows the level you win. The prize is revealed when the box opens.', boxMine:'My box prizes', cf:'Confirm', cancel:'Cancel', cfT:'Start a box?', cfS:'{n} lantern(s) will be used. The box opens after {t}. This cannot be undone.', boxOk:'Box started!', redeem:'Redeem', later:'Later', redeemOk:'Request sent! Admin will check and send your prize.', wonSt:'Won · tap Redeem', opening:'Opening the box…', congrats:'Congratulations!', youGot:'You won', redeemHint:'Tap Redeem to send your prize request to admin.', mBoxFull:'All box slots are busy.', mBoxDay:'Daily box limit reached.', mBoxLim:'Box limit reached.', mBoxNone:'No prizes left in this box.', mBoxWait:'The box is not ready yet.', noBox:'No box prizes yet.' });
+Object.assign(S.my, { boxT:'လျှို့ဝှက်ဆု Box', tabEv:'Event', tabBox:'Box', boxStart:'Box စတင်မယ်', boxCost:'{n} လုံး / Box', boxWaitI:'{t} စောင့်ရင် ပွင့်မယ်', boxSlots:'{n} ခု တပြိုင်နက်', boxDayI:'ဒီနေ့ {a}/{b}', boxSlot:'Box {n}', boxEmpty:'နေရာလွတ်', boxOpen:'ဖွင့်မယ်', boxReady:'ဖွင့်လို့ရပါပြီ!', boxLevels:'ဆုအဆင့်များ', boxLevelsS:'အရောင်က ရမယ့် ဆုအဆင့်ကို ပြပါတယ်။ ဆုကို Box ပွင့်မှ သိရပါမယ်။', boxMine:'ကျွန်ုပ်၏ Box ဆုများ', cf:'အတည်ပြုမယ်', cancel:'မလုပ်တော့ဘူး', cfT:'Box စတင်မလား?', cfS:'မီးပုံး {n} လုံး သုံးပါမယ်။ {t} စောင့်ပြီးရင် Box ပွင့်ပါမယ်။ ပြန်မရနိုင်ပါ။', boxOk:'Box စတင်ပြီးပါပြီ!', redeem:'ဆုလဲမယ်', later:'နောက်မှ', redeemOk:'ဆုလဲတောင်းဆိုမှု ပို့ပြီးပါပြီ။ Admin စစ်ဆေးပြီး ဆုပေးပါမယ်။', wonSt:'ရပြီ · ဆုလဲပါ', opening:'Box ဖွင့်နေပါတယ်…', congrats:'ဂုဏ်ယူပါတယ်!', youGot:'သင်ရတဲ့ဆု', redeemHint:'"ဆုလဲမယ်" ကို နှိပ်ပြီး Admin ဆီ ဆုလဲတောင်းဆိုမှု ပို့ပါ။', mBoxFull:'Box နေရာ အားလုံး အလုပ်လုပ်နေပါတယ်။', mBoxDay:'ဒီနေ့ Box ကန့်သတ်ချက် ပြည့်သွားပါပြီ။', mBoxLim:'Box အရေအတွက် ပြည့်သွားပါပြီ။', mBoxNone:'ဒီ Box အတွက် ဆု မကျန်တော့ပါ။', mBoxWait:'Box မပွင့်သေးပါ။', noBox:'Box ဆု မရသေးပါ။' });
 const lang = () => { try { return localStorage.getItem('gz_lang') === 'my' ? 'my' : 'en'; } catch (e) { return 'en'; } };
 Object.assign(S.en, { notYet: 'Not completed yet ({a} / {b})' }); Object.assign(S.my, { notYet: 'မပြီးသေးပါ ({a} / {b})' }); Object.assign(S.en, { goalOk: 'You can redeem a prize now!' }); Object.assign(S.my, { goalOk: 'ဆုလဲလို့ ရပါပြီ!' });
 const L = (k, v) => { let s = (S[lang()][k] !== undefined ? S[lang()][k] : S.en[k]) || k; if (v) for (const x in v) s = s.split('{' + x + '}').join(v[x]); return s; };
@@ -29391,6 +29424,34 @@ function left(e) {
 /* paper lantern (gold caps, ribs, tassel). off = unlit */
 const lantern = (c, off) => '<span class="pl' + (off ? ' off' : '') + '"><b></b><u></u></span>';
 const lamp = (on) => '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 20h24c0 5-5 8-12 8S4 25 4 20z" fill="' + (on ? '#e07a1f' : '#7a7aa0') + '"/><path d="M4 20h24" stroke="#ffd36b" stroke-width="1.6"/>' + (on ? '<path d="M16 4c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z" fill="#ffd36b"/><path d="M16 9c1.5 2 2.5 3 2.5 4.5a2.5 2.5 0 0 1-5 0c0-1.5 1-2.5 2.5-4.5z" fill="#fff6c8"/>' : '') + '</svg>';
+/* SVG icon set (replaces emoji in the event / box UI). Sized by font-size via .evi */
+const EIC = {
+  lantern: '<rect x="8.5" y="1.5" width="7" height="2.4" rx="1" fill="#C99A2C"/><rect x="7" y="3.4" width="10" height="2.6" rx="1.2" fill="#E9B949"/><path d="M12 5.8c-5 0-7.2 3-7.2 6.4s2.200 6.400 7.200 6.400 7.200-3 7.200-6.400-2.200-6.400-7.200-6.400z" fill="#E0463F"/><path d="M12 5.8c-2.400 1.800-2.800 10.600 0 12.800 2.800-2.200 2.400-11 0-12.800z" fill="#F4766A"/><path d="M7.600 8.400c-1.500 2.500-1.500 6.500.5 9" stroke="#FFB0A6" stroke-width="1" fill="none" stroke-linecap="round" opacity=".8"/><rect x="7.500" y="18.200" width="9" height="2.400" rx="1.200" fill="#E9B949"/><path d="M10 20.600v2M12 20.600v2.600M14 20.600v2" stroke="#E9B949" stroke-width="1.100" stroke-linecap="round"/>',
+  cal: '<rect x="3" y="4.500" width="18" height="16.500" rx="3" fill="#F4F7FF"/><path d="M3 9.500V7.500a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v2z" fill="#E0463F"/><rect x="7.500" y="2.500" width="2" height="4" rx="1" fill="#8A93A8"/><rect x="14.500" y="2.500" width="2" height="4" rx="1" fill="#8A93A8"/><g fill="#7FA3D9"><circle cx="8" cy="13" r="1.200"/><circle cx="12" cy="13" r="1.200"/><circle cx="16" cy="13" r="1.200"/><circle cx="8" cy="17" r="1.200"/><circle cx="12" cy="17" r="1.200"/></g><circle cx="16" cy="17" r="1.500" fill="#2E8B57"/>',
+  link: '<g fill="none" stroke="#7FB2EE" stroke-width="2.400" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.600 0l3-3a4 4 0 0 0-5.600-5.600l-1 1"/><path d="M14 10a4 4 0 0 0-5.600 0l-3 3a4 4 0 0 0 5.600 5.600l1-1"/></g>',
+  cart: '<path d="M2.500 3.500h3l2.200 11.500h10.500l2.300-8.500H6.600" fill="none" stroke="#9FC6F5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 7h13.500l-2 7.500H8.600z" fill="#4DA3FF" opacity=".85"/><circle cx="9.500" cy="19.500" r="1.900" fill="#E9B949"/><circle cx="17" cy="19.500" r="1.900" fill="#E9B949"/>',
+  coin: '<ellipse cx="12" cy="17" rx="8" ry="3.600" fill="#C99A2C"/><path d="M4 12.500v4.500c0 2 3.600 3.600 8 3.600s8-1.600 8-3.600v-4.500z" fill="#E2AC34"/><ellipse cx="12" cy="12.500" rx="8" ry="3.600" fill="#F4C84F"/><ellipse cx="12" cy="12.500" rx="5.200" ry="2.200" fill="none" stroke="#C99A2C" stroke-width="1"/><circle cx="12" cy="7" r="5" fill="#F4C84F" stroke="#C99A2C" stroke-width="1"/><path d="M12 4.400v5.200M10.200 6.200c0-1.200 3.600-1.200 3.600 0s-3.600.8-3.600 2 3.600 1.200 3.600 0" stroke="#B8872A" stroke-width=".9" fill="none" stroke-linecap="round"/>',
+  wallet: '<rect x="3" y="6" width="18" height="14" rx="3" fill="#B8733A"/><path d="M3 9a3 3 0 0 1 3-3h10l-1.500-2.500H6.200A3.200 3.200 0 0 0 3 6.700z" fill="#8F5424"/><rect x="13" y="11.500" width="9" height="5.500" rx="2.700" fill="#E9B949"/><circle cx="16.600" cy="14.200" r="1.200" fill="#8F5424"/><path d="M5 8.500h10" stroke="#D18F55" stroke-width="1" stroke-linecap="round" opacity=".8"/>',
+  target: '<circle cx="12" cy="12" r="9.500" fill="#E0463F"/><circle cx="12" cy="12" r="6.800" fill="#fff"/><circle cx="12" cy="12" r="4.200" fill="#E0463F"/><circle cx="12" cy="12" r="1.700" fill="#fff"/><path d="M12 12L20.500 3.500" stroke="#E9B949" stroke-width="1.800" stroke-linecap="round"/><path d="M20.500 3.500l.4 2.800 2.600.4M20.500 3.500l-2.800-.4-.4-2.600" stroke="#E9B949" stroke-width="1.200" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>',
+  gift: '<rect x="3.500" y="10.500" width="17" height="11" rx="2" fill="#D64545"/><rect x="3.500" y="10.500" width="5" height="11" rx="2" fill="#B93434" opacity=".5"/><rect x="2.500" y="7.500" width="19" height="4.200" rx="1.800" fill="#E35D5D"/><rect x="10.500" y="7.500" width="3" height="14" fill="#E9B949"/><path d="M12 7.500C8.500 1 3.500 3.500 6.500 6.500 8 8 10.500 7.600 12 7.500zM12 7.500C15.500 1 20.500 3.500 17.500 6.500 16 8 13.500 7.600 12 7.500z" fill="#F2C24B" stroke="#C99A2C" stroke-width=".7" stroke-linejoin="round"/>',
+  pack: '<path d="M12 2.500l9 4.200v10.600l-9 4.200-9-4.200V6.700z" fill="#C98A4B"/><path d="M12 11.300L3 6.700 12 2.500l9 4.200z" fill="#E2A86A"/><path d="M12 11.300v10.200l-9-4.200V6.700z" fill="#B8733A"/><path d="M7.500 4.600l9 4.300v3.100" stroke="#F6E3C8" stroke-width="1.800" fill="none" stroke-linejoin="round" opacity=".9"/>',
+  hour: '<path d="M6 2.500h12M6 21.500h12" stroke="#E9B949" stroke-width="2" stroke-linecap="round"/><path d="M7.500 2.500c0 5 4.500 6 4.500 9.500S7.500 16.500 7.500 21.500h9c0-5-4.500-6-4.500-9.500s4.500-4.500 4.500-9.500z" fill="#DCEAFF" fill-opacity=".25" stroke="#E9B949" stroke-width="1.500" stroke-linejoin="round"/><path d="M9.200 19.800c.6-2 2.800-2.800 2.800-2.800s2.200.8 2.800 2.800z" fill="#F4C84F"/><path d="M10 5h4c-.4 1.500-1.500 2.500-2 3-.5-.5-1.600-1.500-2-3z" fill="#F4C84F"/>',
+  spark: '<path d="M12 2l2.200 6.300L20.500 10.500 14.200 12.700 12 19l-2.200-6.300L3.500 10.500l6.300-2.200z" fill="#F4C84F" stroke="#C99A2C" stroke-width=".8" stroke-linejoin="round"/><path d="M19 15l.9 2.100 2.100.9-2.100.9L19 21l-.9-2.100-2.100-.9 2.100-.9z" fill="#FBE08A"/><path d="M5 2.500l.6 1.400 1.400.6-1.400.6L5 6.500l-.6-1.400L3 4.500l1.400-.6z" fill="#FBE08A"/>',
+  party: '<path d="M3 21L8 7.500l8.500 8.500z" fill="#F4C84F"/><path d="M3 21l3.200-8.600 5.400 5.400z" fill="#E0463F" opacity=".9"/><path d="M8 7.500l8.500 8.500-3.800 1.400L6.600 11.300z" fill="#E2AC34" opacity=".6"/><circle cx="14.500" cy="4.500" r="1.400" fill="#4DA3FF"/><circle cx="20" cy="9" r="1.400" fill="#E0463F"/><rect x="17" y="3" width="3" height="1.600" rx=".8" transform="rotate(35 18.500 3.800)" fill="#2E8B57"/><path d="M11 3.500c1 1.500-1 2.500 0 4M19 14c-1.500-.5-2 1.500-3.500 1" stroke="#7FB2EE" stroke-width="1.300" fill="none" stroke-linecap="round"/>',
+  warn: '<path d="M12 2.800c.6 0 1.100.3 1.400.8l8.200 14.200c.6 1-.1 2.300-1.400 2.300H3.800c-1.300 0-2-1.300-1.400-2.300L10.600 3.600c.3-.5.800-.8 1.400-.8z" fill="#F4B83C" stroke="#C98A1C" stroke-width="1" stroke-linejoin="round"/><path d="M12 8.800v5" stroke="#3B2A00" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1.200" fill="#3B2A00"/>',
+  trophy: '<path d="M7 3.500h10v6a5 5 0 0 1-10 0z" fill="#F4C84F" stroke="#C99A2C" stroke-width="1"/><path d="M7 5.500H3.500c0 3.500 1.500 5.500 4 5.800M17 5.500h3.500c0 3.500-1.500 5.500-4 5.800" fill="none" stroke="#E2AC34" stroke-width="1.700" stroke-linecap="round"/><path d="M12 14.500v3.500" stroke="#C99A2C" stroke-width="2.200"/><rect x="7.500" y="18" width="9" height="3.200" rx="1.200" fill="#B8872A"/><path d="M9.500 5.500v4" stroke="#FFF1B8" stroke-width="1.400" stroke-linecap="round" opacity=".8"/>',
+  users: '<circle cx="9" cy="8" r="3.600" fill="#7FB2EE"/><path d="M2.500 20c0-4 3-6.500 6.500-6.500s6.500 2.500 6.500 6.500z" fill="#7FB2EE"/><circle cx="17" cy="9" r="3" fill="#B8D6F8"/><path d="M14.500 14.200c.8-.5 1.600-.7 2.500-.7 3 0 4.800 2.200 4.800 5.500h-4.500c0-2.200-.8-3.900-2.800-4.800z" fill="#B8D6F8"/>',
+  fire: '<path d="M12 2c.6 3.500 4.500 5.500 4.500 10.500a4.500 4.500 0 0 1-9 0c0-1.800.8-3 1.600-4 .3 1.200 1 1.800 1.700 2 .2-3.500.2-6 1.200-8.500z" fill="#F08A24"/><path d="M12 2c-1 2.500-1 5-1.200 8.500-.7-.2-1.400-.8-1.700-2C8.300 9.500 7.500 10.700 7.500 12.500a4.500 4.500 0 0 0 4.500 4.500z" fill="#E0463F" opacity=".55"/><path d="M12 22a3 3 0 0 1-3-3c0-2 3-3.500 3-6 0 2.500 3 4 3 6a3 3 0 0 1-3 3z" fill="#F4C84F"/>',
+  gear: '<circle cx="12" cy="12" r="7.600" fill="none" stroke="#B8C6E0" stroke-width="3.400" stroke-dasharray="3.200 2.400"/><circle cx="12" cy="12" r="6.200" fill="#B8C6E0"/><circle cx="12" cy="12" r="2.600" fill="#1B2A44"/>',
+  snd: '<path d="M3 9.500h3.500L11 5.500v13l-4.500-4H3z" fill="#B8D6F8"/><path d="M14.500 9a4.200 4.200 0 0 1 0 6M17.500 6.500a8 8 0 0 1 0 11" stroke="#7FB2EE" stroke-width="1.900" fill="none" stroke-linecap="round"/>',
+  vib: '<rect x="8" y="3" width="8" height="18" rx="2.200" fill="#B8D6F8"/><rect x="9.500" y="5" width="5" height="11" rx="1" fill="#1B2A44"/><circle cx="12" cy="18.600" r=".9" fill="#1B2A44"/><path d="M4.500 8.500v7M2 10.500v3M19.500 8.500v7M22 10.500v3" stroke="#7FB2EE" stroke-width="1.800" stroke-linecap="round"/>',
+  ntf: '<path d="M12 2.500a2 2 0 0 1 2 2c3.500 1 5 3.600 5 7v3.500l2 2.500H3l2-2.500v-3.500c0-3.400 1.500-6 5-7a2 2 0 0 1 2-2z" fill="#EBBB3F" stroke="#B8872A" stroke-width=".9" stroke-linejoin="round"/><path d="M8 11c0-2.200 1-3.600 3-4.400" stroke="#FFF1B8" stroke-width="1.600" fill="none" stroke-linecap="round" opacity=".85"/><path d="M9.500 19.500a2.500 2.500 0 0 0 5 0z" fill="#B8872A"/>',
+  game: '<path d="M7 7h10c3 0 5 2.400 5.400 6l.3 3a3 3 0 0 1-5.300 2L15.500 16h-7l-1.900 2a3 3 0 0 1-5.300-2l.3-3C2 9.400 4 7 7 7z" fill="#7A86A6"/><path d="M7 7h10c1.600 0 3 .6 3.900 1.700C20 7.700 18.600 7 17 7H7C5.400 7 4 7.700 3.100 8.700 4 7.600 5.400 7 7 7z" fill="#A5B1CE"/><path d="M8 9.800v4M6 11.800h4" stroke="#1B2A44" stroke-width="1.700" stroke-linecap="round"/><circle cx="15.500" cy="10.500" r="1.100" fill="#E0463F"/><circle cx="18" cy="12.600" r="1.100" fill="#4DA3FF"/><circle cx="15.500" cy="13" r="1.100" fill="#2E8B57" opacity="0"/>',
+  m1: '<path d="M7 2l3.500 7M17 2l-3.500 7" stroke="#E0463F" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="15" r="6.500" fill="#F4C84F" stroke="#C99A2C" stroke-width="1.200"/><circle cx="12" cy="15" r="4.600" fill="none" stroke="#E2AC34" stroke-width="1"/><text x="12" y="18.200" text-anchor="middle" font-size="8.500" font-weight="800" fill="#8A6508" font-family="system-ui,sans-serif">1</text>',
+  m2: '<path d="M7 2l3.500 7M17 2l-3.500 7" stroke="#4DA3FF" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="15" r="6.500" fill="#D9E2F0" stroke="#8D9BB5" stroke-width="1.200"/><circle cx="12" cy="15" r="4.600" fill="none" stroke="#B4C1D8" stroke-width="1"/><text x="12" y="18.200" text-anchor="middle" font-size="8.500" font-weight="800" fill="#566580" font-family="system-ui,sans-serif">2</text>',
+  m3: '<path d="M7 2l3.500 7M17 2l-3.500 7" stroke="#2E8B57" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="15" r="6.500" fill="#D79A5E" stroke="#9C6531" stroke-width="1.200"/><circle cx="12" cy="15" r="4.600" fill="none" stroke="#B97E45" stroke-width="1"/><text x="12" y="18.200" text-anchor="middle" font-size="8.500" font-weight="800" fill="#6B4120" font-family="system-ui,sans-serif">3</text>'
+};
+const EI = (n) => '<svg class="evi" viewBox="0 0 24 24" aria-hidden="true">' + (EIC[n] || '') + '</svg>';
 const lotus = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 5c3 4 4 9 0 14-4-5-3-10 0-14zM7 10c5 0 8 4 9 9-6 1-10-3-9-9zM25 10c1 6-3 10-9 9 1-5 4-9 9-9zM4 17c5 1 9 4 12 9-6 1-11-3-12-9zM28 17c-1 6-6 10-12 9 3-5 7-8 12-9z" fill="currentColor"/></svg>';
 function hangHtml() {
   const x = ['9%', '27%', '47%', '66%', '85%'], len = [34, 58, 26, 52, 40], w = [44, 50, 46, 48, 42], dl = ['-.4s', '-1.6s', '-2.4s', '-.9s', '-2s'];
@@ -29411,7 +29472,7 @@ function skyHtml() {
 let EVS = [], cur = null, st = { s: null, loading: false, err: '', sure: '', opened: {} }, gameT = null;
 const busy = (b, on) => { if (!b) return; b.classList.toggle('ev-wait', !!on); b.disabled = !!on; };
 const gain = (key, n) => { const s = st.s; if (!s || !(n > 0)) return; s.balance = (s.balance || 0) + n; if (s.earned && key in s.earned) s.earned[key] += n; };
-const toast = (m) => { if (/^\+\d/.test(m)) sfx('coin'); const t = document.createElement('div'); t.className = 'ev-toast'; t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), 2200); };
+const toast = (m, ico) => { if (/^\+\d/.test(m)) sfx('coin'); const t = document.createElement('div'); t.className = 'ev-toast'; t.textContent = m; if (ico) t.insertAdjacentHTML('beforeend', ' ' + EI(ico)); document.body.appendChild(t); setTimeout(() => t.remove(), 2200); };
 
 async function api(route, body) {
   const u = await window.gzAuthReady();
@@ -29542,13 +29603,13 @@ function earnHtml(e, s) {
       '<div class="ev-linkbox" id="ev-link">' + esc(inviteLink(e)) + '</div><div class="ev-row"><button class="ev-btn alt" id="ev-copy" type="button">' + esc(L('copy')) + '</button><button class="ev-btn" id="ev-share" type="button">' + esc(L('share')) + '</button></div></div>';
   }
   let rows = '';
-  if (s && s.checkin && s.checkin.on) rows += '<div class="ev-ms"><div class="ic">📅</div><div class="tx"><div class="tt">' + esc(L('checkinT')) + '<span class="ev-pill">+' + s.checkin.reward + '🏮</span></div><div class="ds">' + esc(s.checkin.done ? L('days', { n: s.checkin.days }) : L('checkinS')) + '</div></div><button class="ev-btn sm" id="ev-ck" type="button"' + (s.checkin.done ? ' disabled' : '') + '>' + esc(s.checkin.done ? L('checkinDone') : L('checkinBtn', { n: s.checkin.reward })) + '</button></div>';
+  if (s && s.checkin && s.checkin.on) rows += '<div class="ev-ms"><div class="ic">' + EI('cal') + '</div><div class="tx"><div class="tt">' + esc(L('checkinT')) + '<span class="ev-pill">+' + s.checkin.reward + ' ' + EI('lantern') + '</span></div><div class="ds">' + esc(s.checkin.done ? L('days', { n: s.checkin.days }) : L('checkinS')) + '</div></div><button class="ev-btn sm" id="ev-ck" type="button"' + (s.checkin.done ? ' disabled' : '') + '>' + esc(s.checkin.done ? L('checkinDone') : L('checkinBtn', { n: s.checkin.reward })) + '</button></div>';
   if (s && s.checkin && s.checkin.on) rows += streakHtml(e, s);
   const ms = missionsOf(e);
   ms.forEach((m, i) => {
     const d = s && s.missions && s.missions.find(x => x.id === m.id), done = !!(d && d.done), op = st.opened[m.id];
     const needOpen = m.url && !op;
-    rows += '<div class="ev-ms"><div class="ic">' + ({ link: '🔗', order: '🛒', spend: '💰', topup: '👛' }[m.kind] || '🎯') + '</div><div class="tx"><div class="tt">' + esc(m.title) + '<span class="ev-pill">+' + num(m.reward, 1) + '🏮</span></div><div class="ds">' + esc(m.desc || '') + ' ' + esc(m.type === 'once' ? L('once') : L('daily')) + '</div></div><button class="ev-btn sm" data-ms="' + i + '" type="button"' + (done ? ' disabled' : '') + '>' + esc(done ? L('done') : needOpen ? L('go') : L('claim')) + '</button></div>';
+    rows += '<div class="ev-ms"><div class="ic">' + EI({ link: 'link', order: 'cart', spend: 'coin', topup: 'wallet' }[m.kind] || 'target') + '</div><div class="tx"><div class="tt">' + esc(m.title) + '<span class="ev-pill">+' + num(m.reward, 1) + ' ' + EI('lantern') + '</span></div><div class="ds">' + esc(m.desc || '') + ' ' + esc(m.type === 'once' ? L('once') : L('daily')) + '</div></div><button class="ev-btn sm" data-ms="' + i + '" type="button"' + (done ? ' disabled' : '') + '>' + esc(done ? L('done') : needOpen ? L('go') : L('claim')) + '</button></div>';
   });
   if (rows) h += '<div class="ev-card"><h3>' + esc(ms.length ? L('missT') : L('checkinT')) + '</h3>' + rows + '</div>';
   return h;
@@ -29556,13 +29617,13 @@ function earnHtml(e, s) {
 function ladderHtml(e, s) {
   const ts = tiersOf(e); if (!ts.length) return '';
   const bal = s ? s.balance : 0;
-  let h = '<div class="ev-card"><h3>🎯 ' + esc(L('ladT')) + '</h3><div class="ev-lad">';
+  let h = '<div class="ev-card"><h3>' + EI('target') + ' ' + esc(L('ladT')) + '</h3><div class="ev-lad">';
   ts.forEach((t, i) => {
     const p = s && s.tiers && s.tiers.find(x => x.id === t.id) || { wins: 0, left: null };
     const cost = num(t.cost, 3), owned = t.perUser > 0 && p.wins >= t.perUser, sold = p.left === 0, can = bal >= cost && !owned && !sold;
     const pct = Math.min(1, cost ? bal / cost : 1);
     const label = owned ? L('owned') : sold ? L('sold') : bal < cost ? L('need', { n: cost - bal }) : (st.sure === t.id ? L('sure') : (t.mode === 'direct' ? L('getBtn') : L('playBtn')));
-    h += '<div class="ev-st' + (can ? ' ok' : '') + '"><div class="dot">' + lamp(can || owned) + '</div><div class="in"><div class="nm">' + esc(t.title) + '</div>' + (HIDE_PRIZES ? '' : '<div class="ev-prize">' + esc(t.prize) + '</div>') + '</div><div class="ev-meta"><span>🏮 ' + esc(L('cost', { n: cost })) + '</span>' + (t.mode === 'game' ? '<span>🎮 ' + esc(L('goalTxt', { g: num(t.goal, 15), s: num(t.secs, 12) })) + '</span>' : '') + (p.left != null ? '<span>' + esc(L('stock', { n: p.left })) + '</span>' : '') + '</div>' +
+    h += '<div class="ev-st' + (can ? ' ok' : '') + '"><div class="dot">' + lamp(can || owned) + '</div><div class="in"><div class="nm">' + esc(t.title) + '</div>' + (HIDE_PRIZES ? '' : '<div class="ev-prize">' + esc(t.prize) + '</div>') + '</div><div class="ev-meta"><span>' + EI('lantern') + ' ' + esc(L('cost', { n: cost })) + '</span>' + (t.mode === 'game' ? '<span>' + EI('game') + ' ' + esc(L('goalTxt', { g: num(t.goal, 15), s: num(t.secs, 12) })) + '</span>' : '') + (p.left != null ? '<span>' + esc(L('stock', { n: p.left })) + '</span>' : '') + '</div>' +
       (can || owned || sold ? '' : '<div class="ev-bar"><i style="transform:scaleX(' + pct.toFixed(3) + ')"></i></div>') + '<div class="ev-row"><button class="ev-btn' + (can ? '' : ' alt') + '" data-t="' + esc(t.id) + '" type="button"' + (can ? '' : ' disabled') + '>' + esc(label) + '</button></div></div>';
   });
   return h + '</div></div>';
@@ -29585,7 +29646,7 @@ function startBxTick() {
       const q = st.s.box.queue.find(x => x.id === el.dataset.bx); if (!q) return;
       const r = qLeft(q), tot = Math.max(1, q.total || 1);
       el.style.setProperty('--p', Math.min(100, (1 - r / tot) * 100).toFixed(1));
-      const cd = el.querySelector('.bx-cd'); if (cd) cd.textContent = r > 0 ? '⏳ ' + fmtT(r) : '✨ ' + L('boxReady');
+      const cd = el.querySelector('.bx-cd'); if (cd) cd.innerHTML = r > 0 ? EI('hour') + ' ' + fmtT(r) : EI('spark') + ' ' + esc(L('boxReady'));
       if ((r <= 0) !== (el.dataset.rdy === '1')) flip = true;
     });
     if (flip) paint();
@@ -29605,21 +29666,21 @@ function boxPageHtml(e, s) {
   const anyRdy = b.queue.some(q => qLeft(q) <= 0);
   const why = free <= 0 ? L('mBoxFull') : dayFull ? L('mBoxDay') : capFull ? L('mBoxLim') : short ? L('need', { n: b.cost - s.balance }) : '';
   let h = '<div class="ev-card bx-stage-card"><h3>' + esc(bc.title || L('boxT')) + '</h3><div class="bx-glow"></div><div class="bx-hero' + (anyRdy ? ' rdy' : '') + '">' + boxSvg() + sparkHtml() + '</div>' +
-    '<div class="bx-rule"><span>' + esc(L('boxCost', { n: b.cost })) + '</span><span>⏳ ' + esc(L('boxWaitI', { t: fmtLong(b.openSecs) || '0' })) + '</span><span>📦 ' + esc(L('boxSlots', { n: b.slots })) + '</span>' + (b.perDay > 0 ? '<span>' + esc(L('boxDayI', { a: b.today, b: b.perDay })) + '</span>' : '') + '</div>' +
-    '<div class="ev-row"><button class="ev-btn' + (why ? ' alt' : '') + '" id="bx-start" type="button"' + (why ? ' disabled' : '') + '>' + esc(why || L('boxStart') + ' · 🏮 ' + b.cost) + '</button></div></div>';
+    '<div class="bx-rule"><span>' + EI('lantern') + ' ' + esc(L('boxCost', { n: b.cost })) + '</span><span>' + EI('hour') + ' ' + esc(L('boxWaitI', { t: fmtLong(b.openSecs) || '0' })) + '</span><span>' + EI('pack') + ' ' + esc(L('boxSlots', { n: b.slots })) + '</span>' + (b.perDay > 0 ? '<span>' + esc(L('boxDayI', { a: b.today, b: b.perDay })) + '</span>' : '') + '</div>' +
+    '<div class="ev-row"><button class="ev-btn' + (why ? ' alt' : '') + '" id="bx-start" type="button"' + (why ? ' disabled' : '') + '>' + (why ? esc(why) : esc(L('boxStart') + ' · ' + b.cost) + ' ' + EI('lantern')) + '</button></div></div>';
   let slots = '';
   for (let i = 0; i < b.slots; i++) {
     const q = b.queue[i];
     if (!q) { slots += '<div class="bx-slot emp"><div class="bx-mini">' + boxSvg() + '</div><div class="tx"><div class="tt">' + esc(L('boxSlot', { n: i + 1 })) + '</div><div class="ds">' + esc(L('boxEmpty')) + '</div></div></div>'; continue; }
     const r = qLeft(q), rdy = r <= 0, tot = Math.max(1, q.total || 1);
-    slots += '<div class="bx-slot' + (rdy ? ' rdy' : '') + '" data-bx="' + esc(q.id) + '" data-rdy="' + (rdy ? 1 : 0) + '" style="--p:' + Math.min(100, (1 - r / tot) * 100).toFixed(1) + '"><div class="bx-mini">' + boxSvg() + '</div><div class="tx"><div class="tt">' + esc(L('boxSlot', { n: i + 1 })) + '</div><div class="ds bx-cd">' + (rdy ? '✨ ' + esc(L('boxReady')) : '⏳ ' + fmtT(r)) + '</div></div><button class="ev-btn sm" data-open="' + esc(q.id) + '" type="button"' + (rdy ? '' : ' disabled') + '>' + esc(L('boxOpen')) + '</button></div>';
+    slots += '<div class="bx-slot' + (rdy ? ' rdy' : '') + '" data-bx="' + esc(q.id) + '" data-rdy="' + (rdy ? 1 : 0) + '" style="--p:' + Math.min(100, (1 - r / tot) * 100).toFixed(1) + '"><div class="bx-mini">' + boxSvg() + '</div><div class="tx"><div class="tt">' + esc(L('boxSlot', { n: i + 1 })) + '</div><div class="ds bx-cd">' + (rdy ? EI('spark') + ' ' + esc(L('boxReady')) : EI('hour') + ' ' + fmtT(r)) + '</div></div><button class="ev-btn sm" data-open="' + esc(q.id) + '" type="button"' + (rdy ? '' : ' disabled') + '>' + esc(L('boxOpen')) + '</button></div>';
   }
-  h += '<div class="ev-card"><h3>📦 ' + esc(L('boxSlots', { n: b.slots })) + '</h3>' + slots + '</div>';
+  h += '<div class="ev-card"><h3>' + EI('pack') + ' ' + esc(L('boxSlots', { n: b.slots })) + '</h3>' + slots + '</div>';
   const lv = tiers.map(t => { const p = b.tiers.find(x => x.id === t.id), gone = p && p.left === 0;
-    return '<div class="bx-lv" style="--c:' + esc(t.color || '#9aa4b2') + (gone ? ';opacity:.45' : '') + '"><span class="bx-dot"></span><div class="tx"><div class="tt">' + esc(t.label || t.title || '') + '</div><div class="ds">' + (HIDE_PRIZES ? '🎁 ???' : esc(t.prize || '')) + (!HIDE_PRIZES && p && p.left != null ? ' · ' + esc(L('stock', { n: p.left })) : '') + '</div></div></div>'; }).join('');
+    return '<div class="bx-lv" style="--c:' + esc(t.color || '#9aa4b2') + (gone ? ';opacity:.45' : '') + '"><span class="bx-dot"></span><div class="tx"><div class="tt">' + esc(t.label || t.title || '') + '</div><div class="ds">' + (HIDE_PRIZES ? EI('gift') + ' ???' : esc(t.prize || '')) + (!HIDE_PRIZES && p && p.left != null ? ' · ' + esc(L('stock', { n: p.left })) : '') + '</div></div></div>'; }).join('');
   h += '<div class="ev-card"><h3>' + esc(L('boxLevels')) + '</h3><p class="ev-sub" style="margin-bottom:4px">' + esc(L('boxLevelsS')) + '</p>' + lv + '</div>';
   const mine = (s.claims || []).filter(c => c.source === 'box');
-  h += '<div class="ev-card"><h3>🎁 ' + esc(L('boxMine')) + '</h3>' + (mine.length ? mine.map(claimRow).join('') : '<p class="ev-sub">' + esc(L('noBox')) + '</p>') + '</div>';
+  h += '<div class="ev-card"><h3>' + EI('gift') + ' ' + esc(L('boxMine')) + '</h3>' + (mine.length ? mine.map(claimRow).join('') : '<p class="ev-sub">' + esc(L('noBox')) + '</p>') + '</div>';
   return h;
 }
 function claimRow(c) {
@@ -29633,7 +29694,7 @@ function tabsHtml(e) {
   if (!hasBox && !hasTop) return '';
   const rdy = st.s && st.s.box ? st.s.box.queue.filter(q => qLeft(q) <= 0).length : 0;
   const tab = (id, label, extra) => '<button type="button" class="ev-tab' + ((st.tab || 'main') === id ? ' on' : '') + '" data-tab="' + id + '">' + label + (extra || '') + '</button>';
-  return '<div class="ev-tabs">' + tab('main', '🏮 ' + esc(L('tabEv'))) + (hasBox ? tab('box', '🎁 ' + esc(L('tabBox')), rdy ? '<i>' + rdy + '</i>' : '') : '') + (hasTop ? tab('top', '🏆 ' + esc(L('tabTop'))) : '') + '</div>';
+  return '<div class="ev-tabs">' + tab('main', EI('lantern') + ' ' + esc(L('tabEv'))) + (hasBox ? tab('box', EI('gift') + ' ' + esc(L('tabBox')), rdy ? '<i>' + rdy + '</i>' : '') : '') + (hasTop ? tab('top', EI('trophy') + ' ' + esc(L('tabTop'))) : '') + '</div>';
 }
 function bindBox(e) {
   document.querySelectorAll('.ev-tab').forEach(b => b.onclick = () => {
@@ -29731,7 +29792,7 @@ async function openBoxSeq(boxId) {
   await sleep(950);
   FX.show(col, power); sfx('win', power);
   const pp = ov.querySelector('.bx-pp');
-  pp.innerHTML = '<span class="bx-chip">' + esc(t.label || '') + '</span><div class="gift">🎁</div><h2>' + esc(L('congrats') + ' ' + L('youGot')) + (t.title ? ' · ' + esc(t.title) : '') + '</h2><div class="pz">' + esc(t.prize || '') + '</div><p>' + esc(L('redeemHint')) + '</p><div class="ev-row"><button class="ev-btn alt" type="button" id="bx-later">' + esc(L('later')) + '</button><button class="ev-btn go" type="button" id="bx-redeem">' + esc(L('redeem')) + '</button></div>';
+  pp.innerHTML = '<span class="bx-chip">' + esc(t.label || '') + '</span><div class="gift">' + EI('gift') + '</div><h2>' + esc(L('congrats') + ' ' + L('youGot')) + (t.title ? ' · ' + esc(t.title) : '') + '</h2><div class="pz">' + esc(t.prize || '') + '</div><p>' + esc(L('redeemHint')) + '</p><div class="ev-row"><button class="ev-btn alt" type="button" id="bx-later">' + esc(L('later')) + '</button><button class="ev-btn go" type="button" id="bx-redeem">' + esc(L('redeem')) + '</button></div>';
   ov.classList.add('pop');
   ov.querySelector('#bx-later').onclick = end;
   ov.querySelector('#bx-redeem').onclick = async () => {
@@ -29761,7 +29822,7 @@ function paint() {
     '<h1 class="ev-h1">' + esc(e.name) + '</h1><div class="ev-orn">' + lotus + '</div>' + (e.desc ? '<div class="ev-desc">' + esc(e.desc) + '</div>' : '') +
     (st.err ? '<div class="ev-card"><p style="text-align:center">' + esc(st.err) + '</p></div>' : '') +
     soonHtml(e) + tickerHtml() + tabsHtml(e) + '<div class="ev-card ev-bal"' + (st.tab === 'top' ? ' style="display:none"' : '') + '><h3>' + esc(L('balT')) + '</h3><div class="num">' + (st.loading && !s ? '<i class="gx-sp only"></i>' : n) + '</div><div class="ev-row5">' + jar + '</div>' +
-    (s ? '<div class="ev-split"><span>👥 <b>' + s.earned.invite + '</b></span><span>📅 <b>' + s.earned.checkin + '</b></span><span>🎯 <b>' + (s.earned.mission + s.earned.bonus) + '</b></span></div>' : '') + goalHtml(e, s) + '</div>' +
+    (s ? '<div class="ev-split"><span>' + EI('users') + ' <b>' + s.earned.invite + '</b></span><span>' + EI('cal') + ' <b>' + s.earned.checkin + '</b></span><span>' + EI('target') + ' <b>' + (s.earned.mission + s.earned.bonus) + '</b></span></div>' : '') + goalHtml(e, s) + '</div>' +
     (st.tab === 'top' ? boardHtml(e) : st.tab === 'box' && bxOn(e) ? boxPageHtml(e, s) : resume + earnHtml(e, s) + ladderHtml(e, s)) +
     ((st.tab === 'box' && bxOn(e)) || st.tab === 'top' ? '' : claimsCard(claims)) +
     ((st.tab === 'box' && bxOn(e)) || st.tab === 'top' ? '' : (rules.length ? '<div class="ev-card"><h3>' + esc(L('rulesT')) + '</h3><ol class="ev-steps">' + rules.map(r => '<li>' + esc(r) + '</li>').join('') + '</ol></div>' : '')) + settingsHtml();
@@ -29777,8 +29838,8 @@ function goalHtml(e, s) {
   if (bxOn(e) && s.box) c.push({ n: bxCfg(e).title || L('boxT'), c: s.box.cost });
   if (!c.length) return '';
   const nx = c.filter(x => x.c > bal).sort((a, b) => a.c - b.c)[0];
-  if (!nx) return '<div class="ev-goal"><div class="gt"><b>✨ ' + esc(L('goalOk')) + '</b></div></div>';
-  return '<div class="ev-goal"><div class="gt"><span>🎯 ' + esc(nx.n) + '</span><b>' + esc(L('need', { n: nx.c - bal })) + '</b></div><div class="ev-bar"><i style="transform:scaleX(' + Math.min(1, bal / nx.c).toFixed(3) + ')"></i></div></div>';
+  if (!nx) return '<div class="ev-goal"><div class="gt"><b>' + EI('spark') + ' ' + esc(L('goalOk')) + '</b></div></div>';
+  return '<div class="ev-goal"><div class="gt"><span>' + EI('target') + ' ' + esc(nx.n) + '</span><b>' + esc(L('need', { n: nx.c - bal })) + '</b></div><div class="ev-bar"><i style="transform:scaleX(' + Math.min(1, bal / nx.c).toFixed(3) + ')"></i></div></div>';
 }
 function bind(e) {
   const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
@@ -29801,7 +29862,7 @@ function bind(e) {
     const b = $('ev-ck'); if (!b || b.disabled) return; busy(b, true);
     try {
       const j = await api('checkin', { eventId: e.id });
-      if (j.ok && !j.already) { toast('+' + j.reward + ' 🏮'); if (st.s && st.s.checkin) { st.s.checkin.done = true; if (j.days != null) st.s.checkin.days = j.days; } gain('checkin', Number(j.reward) || 0); }
+      if (j.ok && !j.already) { toast('+' + j.reward, 'lantern'); if (st.s && st.s.checkin) { st.s.checkin.done = true; if (j.days != null) st.s.checkin.days = j.days; } gain('checkin', Number(j.reward) || 0); }
       else if (!j.ok) toast(L('err'));
     } catch (x) { toast(x && x.login ? L('login') : L('err')); }
     if (cur === e && !gameT) paint(); refresh();
@@ -29816,7 +29877,7 @@ function bind(e) {
     try {
       const j = await api('mission', { eventId: e.id, missionId: m.id });
       if (j.ok && !j.already) {
-        toast('+' + j.reward + ' 🏮');
+        toast('+' + j.reward, 'lantern');
         const d = st.s && st.s.missions && st.s.missions.find(x => x.id === m.id);
         if (d) d.done = true; else if (st.s && st.s.missions) st.s.missions.push({ id: m.id, done: true });
         gain('mission', Number(j.reward) || 0);
@@ -29859,24 +29920,24 @@ function startGame(t, tok, goal, secs, secsLeft) {
   gameT.tick = setInterval(() => { const r = secsLeft - (Date.now() - t0) / 1000; $('ev-tm').textContent = Math.max(0, Math.ceil(r)); $('ev-bar').style.transform = 'scaleX(' + Math.max(0, r / secs).toFixed(3) + ')'; if (r <= 0) finish(false); }, 100);
 }
 async function report(e, t, tok, score, goal, won) {
-  $('ev-body').innerHTML = '<div class="ev-res"><div class="big">🏮</div><p><i class="gx-sp only"></i></p></div>';
+  $('ev-body').innerHTML = '<div class="ev-res"><div class="big">' + EI('lantern') + '</div><p><i class="gx-sp only"></i></p></div>';
   let j = null;
   try { j = await api('finish', { eventId: e.id, tok, score }); } catch (x) { j = null; }
   const back = async () => { st.s = null; paint(); await refresh(); };
   if (j && j.ok && j.won) {
-    $('ev-body').innerHTML = '<div class="ev-res"><div class="big">🎉</div><h2>' + esc(L('win')) + '</h2><p>' + esc(L('winS')) + '</p><div class="ev-prize">' + esc(t.prize || '') + '</div><div class="ev-row"><button class="ev-btn" id="ev-bk" type="button">OK</button></div></div>';
+    $('ev-body').innerHTML = '<div class="ev-res"><div class="big">' + EI('party') + '</div><h2>' + esc(L('win')) + '</h2><p>' + esc(L('winS')) + '</p><div class="ev-prize">' + esc(t.prize || '') + '</div><div class="ev-row"><button class="ev-btn" id="ev-bk" type="button">OK</button></div></div>';
   } else if (j && j.ok) {
-    $('ev-body').innerHTML = '<div class="ev-res"><div class="big">🏮</div><h2>' + esc(L('lose')) + '</h2><p>' + esc(L('loseS', { n: score, g: goal })) + '</p><div class="ev-row"><button class="ev-btn" id="ev-bk" type="button">' + esc(L('back')) + '</button></div></div>';
+    $('ev-body').innerHTML = '<div class="ev-res"><div class="big">' + EI('lantern') + '</div><h2>' + esc(L('lose')) + '</h2><p>' + esc(L('loseS', { n: score, g: goal })) + '</p><div class="ev-row"><button class="ev-btn" id="ev-bk" type="button">' + esc(L('back')) + '</button></div></div>';
   } else {
-    $('ev-body').innerHTML = '<div class="ev-res"><div class="big">⚠️</div><p>' + esc(L('err')) + '</p><div class="ev-row"><button class="ev-btn" id="ev-bk" type="button">' + esc(L('back')) + '</button></div></div>';
+    $('ev-body').innerHTML = '<div class="ev-res"><div class="big">' + EI('warn') + '</div><p>' + esc(L('err')) + '</p><div class="ev-row"><button class="ev-btn" id="ev-bk" type="button">' + esc(L('back')) + '</button></div></div>';
   }
   $('ev-bk').onclick = back;
 }
 
 
 /* ================= EXTRAS: sound/vibration, winners ticker, leaderboard, streak, countdown, box-ready alert ================= */
-Object.assign(S.en, { tabTop: 'Top', boardT: 'Leaderboard', byInv: 'Invites', byLan: 'Lanterns', you: 'You', noBoard: 'The leaderboard is not available yet.', rankYou: 'Your rank: #{n}', tickWon: '{n} won {p}', tickWonL: '{n} won a {l} prize', streakT: 'Streak', streakD: 'Day {n} of {m}', streakB: 'Day {m} bonus: +{b} 🏮', setT: 'Settings', sndT: 'Sound', vibT: 'Vibration', ntfT: 'Box ready alert', ntfBox: '🎁 Your box is ready to open!', ntfDeny: 'Notifications are blocked in your browser.', endSoon: 'Ending soon!' });
-Object.assign(S.my, { tabTop: 'အဆင့်', boardT: 'ထိပ်တန်းဇယား', byInv: 'ဖိတ်ခေါ်မှု', byLan: 'မီးပုံး', you: 'သင်', noBoard: 'ဇယားကို မကြာမီ ဖွင့်ပါမည်။', rankYou: 'သင့်အဆင့် #{n}', tickWon: '{n} က {p} ရလိုက်ပါပြီ', tickWonL: '{n} က {l} ဆု ရလိုက်ပါပြီ', streakT: 'ဆက်တိုက်လာရက်', streakD: '{m} ရက်အနက် {n} ရက်', streakB: '{m} ရက်ပြည့်ရင် ဘောနပ်စ် +{b} 🏮', setT: 'ချိန်ညှိချက်', sndT: 'အသံ', vibT: 'တုန်ခါမှု', ntfT: 'Box အဆင်သင့်ဖြစ်ရင် အသိပေးမယ်', ntfBox: '🎁 သင့် box ဖွင့်လို့ရပါပြီ!', ntfDeny: 'Browser မှာ notification ပိတ်ထားပါတယ်။', endSoon: 'မကြာမီ ပြီးဆုံးပါတော့မည်!' });
+Object.assign(S.en, { tabTop: 'Top', boardT: 'Leaderboard', byInv: 'Invites', byLan: 'Lanterns', you: 'You', noBoard: 'The leaderboard is not available yet.', rankYou: 'Your rank: #{n}', tickWon: '{n} won {p}', tickWonL: '{n} won a {l} prize', prizeFb: 'special', streakT: 'Streak', streakD: 'Day {n} of {m}', streakB: 'Day {m} bonus: +{b}', setT: 'Settings', sndT: 'Sound', vibT: 'Vibration', ntfT: 'Box ready alert', ntfBox: 'Your box is ready to open!', ntfDeny: 'Notifications are blocked in your browser.', endSoon: 'Ending soon!' });
+Object.assign(S.my, { tabTop: 'အဆင့်', boardT: 'ထိပ်တန်းဇယား', byInv: 'ဖိတ်ခေါ်မှု', byLan: 'မီးပုံး', you: 'သင်', noBoard: 'ဇယားကို မကြာမီ ဖွင့်ပါမည်။', rankYou: 'သင့်အဆင့် #{n}', tickWon: '{n} က {p} ရလိုက်ပါပြီ', tickWonL: '{n} က {l} ဆု ရလိုက်ပါပြီ', prizeFb: 'အထူး', streakT: 'ဆက်တိုက်လာရက်', streakD: '{m} ရက်အနက် {n} ရက်', streakB: '{m} ရက်ပြည့်ရင် ဘောနပ်စ် +{b}', setT: 'ချိန်ညှိချက်', sndT: 'အသံ', vibT: 'တုန်ခါမှု', ntfT: 'Box အဆင်သင့်ဖြစ်ရင် အသိပေးမယ်', ntfBox: 'သင့် box ဖွင့်လို့ရပါပြီ!', ntfDeny: 'Browser မှာ notification ပိတ်ထားပါတယ်။', endSoon: 'မကြာမီ ပြီးဆုံးပါတော့မည်!' });
 
 /* settings (sound / vibration / box alert) - per device */
 const SET_KEY = 'ev_set';
@@ -29902,7 +29963,7 @@ function sfx(kind, power) {
 function settingsHtml() {
   const g = getSet();
   const sw = (k, ic, t) => '<button type="button" class="ev-sw' + (g[k] ? ' on' : '') + '" data-set="' + k + '"><span>' + ic + ' ' + esc(L(t)) + '</span><i></i></button>';
-  return '<div class="ev-card ev-set"><h3>⚙ ' + esc(L('setT')) + '</h3>' + sw('snd', '🔊', 'sndT') + sw('vib', '📳', 'vibT') + (window.Notification ? sw('ntf', '🔔', 'ntfT') : '') + '</div>';
+  return '<div class="ev-card ev-set"><h3>' + EI('gear') + ' ' + esc(L('setT')) + '</h3>' + sw('snd', EI('snd'), 'sndT') + sw('vib', EI('vib'), 'vibT') + (window.Notification ? sw('ntf', EI('ntf'), 'ntfT') : '') + '</div>';
 }
 
 /* winners ticker (route: feed) */
@@ -29912,7 +29973,7 @@ async function loadFeed(e) {
 }
 function tickerHtml() {
   const it = st.feed || []; if (!it.length) return '';
-  const row = it.map(i => '<span class="ev-tk-i">🎉 ' + esc(HIDE_PRIZES || !i.p ? L('tickWonL', { n: maskN(i.n), l: i.l || '🎁' }) : L('tickWon', { n: maskN(i.n), p: i.p })) + '</span>').join('');
+  const row = it.map(i => '<span class="ev-tk-i">' + EI('party') + ' ' + esc(HIDE_PRIZES || !i.p ? L('tickWonL', { n: maskN(i.n), l: i.l || L('prizeFb') }) : L('tickWon', { n: maskN(i.n), p: i.p })) + '</span>').join('');
   return '<div class="ev-tk"><div class="ev-tk-t" style="--n:' + it.length + '">' + row + row + '</div></div>';
 }
 
@@ -29928,9 +29989,9 @@ function boardHtml(e) {
   const b = st.board;
   if (!b || b.loading) return '<div class="ev-card"><p style="text-align:center;margin:6px 0"><i class="gx-sp only"></i></p></div>';
   if (!b.ok) return '<div class="ev-card"><p class="ev-sub" style="text-align:center">' + esc(L('noBoard')) + '</p></div>';
-  const rows = (b.mode === 'lan' ? b.lan : b.inv) || [], medal = ['🥇', '🥈', '🥉'];
+  const rows = (b.mode === 'lan' ? b.lan : b.inv) || [], medal = [EI('m1'), EI('m2'), EI('m3')];
   const rk = b.me && (b.mode === 'lan' ? b.me.rankLantern : b.me.rankInvite);
-  let h = '<div class="ev-card"><h3>🏆 ' + esc(L('boardT')) + '</h3><div class="ev-seg"><button type="button" data-bm="inv" class="' + (b.mode !== 'lan' ? 'on' : '') + '">👥 ' + esc(L('byInv')) + '</button><button type="button" data-bm="lan" class="' + (b.mode === 'lan' ? 'on' : '') + '">🏮 ' + esc(L('byLan')) + '</button></div>';
+  let h = '<div class="ev-card"><h3>' + EI('trophy') + ' ' + esc(L('boardT')) + '</h3><div class="ev-seg"><button type="button" data-bm="inv" class="' + (b.mode !== 'lan' ? 'on' : '') + '">' + EI('users') + ' ' + esc(L('byInv')) + '</button><button type="button" data-bm="lan" class="' + (b.mode === 'lan' ? 'on' : '') + '">' + EI('lantern') + ' ' + esc(L('byLan')) + '</button></div>';
   h += rows.slice(0, 10).map((r, i) => '<div class="ev-bd' + (r.me ? ' me' : '') + '"><span class="rk">' + (medal[i] || '#' + (i + 1)) + '</span><span class="nm">' + esc(r.me ? L('you') : maskN(r.n)) + '</span><b>' + num(r.v, 0) + '</b></div>').join('');
   if (!rows.length) h += '<p class="ev-sub" style="text-align:center">—</p>';
   if (rk) h += '<p class="ev-sub" style="text-align:center;margin-top:8px"><b>' + esc(L('rankYou', { n: rk })) + '</b></p>';
@@ -29940,19 +30001,19 @@ function boardHtml(e) {
 /* check-in streak */
 function streakHtml(e, s) {
   const m = Math.max(2, Math.min(14, Number(e.streakEvery) || 7)), d = Number(s.checkin.days) || 0, c = d > 0 ? ((d - 1) % m) + 1 : 0, bo = Number(e.streakBonus) || 0;
-  let dots = ''; for (let i = 1; i <= m; i++) dots += '<i class="' + (i <= c ? 'on' : '') + (i === m ? ' end' : '') + '">' + (i === m ? '🎁' : i) + '</i>';
-  return '<div class="ev-streak"><div class="hd"><span>🔥 ' + esc(L('streakT')) + '</span><b>' + esc(L('streakD', { n: c, m })) + '</b></div><div class="dots">' + dots + '</div>' + (bo > 0 ? '<div class="ev-sub" style="text-align:left;margin-top:6px">' + esc(L('streakB', { m, b: bo })) + '</div>' : '') + '</div>';
+  let dots = ''; for (let i = 1; i <= m; i++) dots += '<i class="' + (i <= c ? 'on' : '') + (i === m ? ' end' : '') + '">' + (i === m ? EI('gift') : i) + '</i>';
+  return '<div class="ev-streak"><div class="hd"><span>' + EI('fire') + ' ' + esc(L('streakT')) + '</span><b>' + esc(L('streakD', { n: c, m })) + '</b></div><div class="dots">' + dots + '</div>' + (bo > 0 ? '<div class="ev-sub" style="text-align:left;margin-top:6px">' + esc(L('streakB', { m, b: bo })) + ' ' + EI('lantern') + '</div>' : '') + '</div>';
 }
 
 /* last-24h countdown */
 const HOT_MS = 864e5;
 const fmtHMS = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)), p = (n) => ('0' + n).slice(-2); return p(Math.floor(t / 3600)) + ':' + p(Math.floor(t % 3600 / 60)) + ':' + p(t % 60); };
 const isHot = (e) => { if (!e || !e.ed) return false; const ms = endMs(e) - Date.now(); return ms > 0 && ms < HOT_MS; };
-const soonHtml = (e) => isHot(e) ? '<div class="ev-soon">🔥 ' + esc(L('endSoon')) + '</div>' : '';
+const soonHtml = (e) => isHot(e) ? '<div class="ev-soon">' + EI('fire') + ' ' + esc(L('endSoon')) + '</div>' : '';
 function tickClock() {
   const e = cur || EVS[0]; if (!e || !e.ed) return;
   const ms = endMs(e) - Date.now(), hot = ms > 0 && ms < HOT_MS;
-  const t = $('ev-time'); if (t) { t.classList.toggle('hot', hot); if (hot && cur) t.textContent = '⏳ ' + fmtHMS(ms); }
+  const t = $('ev-time'); if (t) { t.classList.toggle('hot', hot); if (hot && cur) t.innerHTML = EI('hour') + ' ' + fmtHMS(ms); }
   const fb = $('ev-fab'); if (fb) { fb.classList.toggle('hot', hot); const l = fb.querySelector('.ev-fb-t'); if (l && hot) l.textContent = fmtHMS(ms); }
 }
 setInterval(() => { if (!document.hidden) tickClock(); }, 1000);
@@ -31477,7 +31538,7 @@ html:not(#_):not(#__):not(#___):not(#____) .gz-login-tab .gz-btn { background: #
   }
   paint();
   try{ new MutationObserver(function(){ clearTimeout(paint._t); paint._t=setTimeout(paint,120); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
-  setInterval(paint,2500);
+  setInterval(paint,6000);
 })();
 </script>
 <style id="perf-profile-fix">
@@ -32026,5 +32087,396 @@ html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______
   });
 })();
 </script>
+<style id="skel-polish">
+/* ===== Skeleton = real game card look (surface, ring, tinted name pill) + slower, softer shimmer ===== */
+html:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-game-card, html:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-software-card, html:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-popular-card {
+  background: var(--glass-bg-strong, var(--surface)); border: 1px solid var(--glass-border, var(--border)); box-shadow: var(--glass-shadow-sm, none);
+}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-game-card .skel.skel-img, html:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-software-card .skel.skel-img, html:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-popular-card .skel.skel-img, html:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-popular-voucher-card .skel.skel-img {
+  background: linear-gradient(90deg, #e1ecfc 25%, #edf4ff 37%, #e1ecfc 63%); background-size: 400% 100%;
+}
+html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-game-card .skel.skel-img, html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-software-card .skel.skel-img, html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-popular-card .skel.skel-img, html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-popular-voucher-card .skel.skel-img {
+  background: linear-gradient(90deg, #1b3556 25%, #234266 37%, #1b3556 63%); background-size: 400% 100%;
+}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-game-card .skel.skel-name, html:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-software-card .skel.skel-name, html:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-popular-card .skel.skel-name, html:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-popular-voucher-card .skel.skel-name {
+  background: rgba(var(--accent-rgb), 0.08); border: 0; box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.16); animation: none;
+}
+html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-game-card .skel.skel-name, html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-software-card .skel.skel-name, html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-popular-card .skel.skel-name, html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-popular-voucher-card .skel.skel-name {
+  background: rgba(var(--accent-rgb), 0.12); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.22);
+}
+/* shimmer speed: 1.4s was too quick/flashy -> slow, gentle sweep everywhere a skeleton shimmers */
+html:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel, html:not(#_):not(#__):not(#___):not(#____):not(#_____) .vc-skel .vc-art, html:not(#_):not(#__):not(#___):not(#____):not(#_____) .home-banner-slide:not(.img-ready), html:not(#_):not(#__):not(#___):not(#____):not(#_____) .game-card-img-wrap:not(.img-ready) {
+  animation-duration: 3.2s; animation-timing-function: ease-in-out;
+}
+/* Christmas mode: skeleton cards get the same white edge, coloured ring and snow cap as the real cards */
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-game-card, html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-software-card {
+  position: relative; border: 2px solid #fff; box-shadow: 0 8px 18px -8px rgba(47,127,216,.45), 0 0 0 1px #F2BDBD;
+}
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-game-card:nth-child(3n+2), html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-software-card:nth-child(3n+2) { box-shadow: 0 8px 18px -8px rgba(47,127,216,.45), 0 0 0 1px #B7DEC6; }
+html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-game-card:nth-child(3n), html.xmas:not(#_):not(#__):not(#___):not(#____):not(#_____) .skel-software-card:nth-child(3n) { box-shadow: 0 8px 18px -8px rgba(47,127,216,.45), 0 0 0 1px var(--xm-ice); }
+html.xmas .skel-game-card::before, html.xmas .skel-software-card::before { content: ""; position: absolute; pointer-events: none; z-index: 5; }
+@media (prefers-reduced-motion: reduce) { .skel, .vc-skel .vc-art { animation: none !important; } }
+</style>
+<style id="xmas-theme-css">
+html.xmas{--bg:#DCEAF9;--bg-gradient:radial-gradient(circle at 12% 0%,#F6FAFF 0,#DCEAF9 48%),radial-gradient(circle at 100% 28%,#EAF3FF 0,transparent 42%);--surface:#fff;--surface-alt:#F1F7FF;--text:#0F2A47;--text-secondary:#4F6F93;--text-muted:#6A86A8;--border:#C7DCF4;--accent:#2F7FD8;--accent-dark:#1F66B8;--accent-soft:#E0EDFC;--accent-rgb:47,127,216;--xm-red:#D64545;--xm-green:#2E8B57;--xm-gold:#E9B949;--xm-ice:#BFD9F6;--pg-ink:#12304F;--pg-sub:#5F7FA3}
+html.xmas[data-theme="dark"]{--bg:#07121F;--bg-gradient:radial-gradient(circle at 12% 0%,#12294A 0,#07121F 50%),radial-gradient(circle at 100% 25%,#0B2140 0,transparent 45%);--surface:#0E1D33;--surface-alt:#12233D;--text:#E8F1FF;--text-secondary:#A9C0E3;--text-muted:#7F98BE;--border:rgba(255,255,255,.1);--accent:#5FA8FF;--accent-dark:#3F8EF0;--accent-soft:rgba(95,168,255,.16);--accent-rgb:95,168,255;--xm-ice:#2C4A73;--pg-ink:#E8F1FF;--pg-sub:#A9C0E3}
+
+.xm-deco{display:none}
+html.xmas .xm-deco{display:block;position:absolute;pointer-events:none;z-index:4}
+.xm-deco svg{display:block;width:100%;height:100%;overflow:visible}
+#xm-snow{display:none}
+html.xmas #xm-snow{display:block;position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:60}
+#xm-sleigh{display:none}
+html.xmas #xm-sleigh{display:block;position:fixed;left:0;top:74px;width:140px;height:58px;pointer-events:none;z-index:61;transform:translateX(-160px);animation:xmFly 96s linear infinite 6s}
+@keyframes xmFly{0%{transform:translate(-160px,0)}8%{transform:translate(18vw,-6px)}16%{transform:translate(42vw,4px)}24%{transform:translate(70vw,-5px)}30%{transform:translate(112vw,0);visibility:visible}30.1%,100%{transform:translate(112vw,0);visibility:hidden}}
+
+html.xmas .header::before,html.xmas .header::after{content:"";position:absolute;left:10px;right:10px;top:calc(100% - 3px);height:26px;pointer-events:none;background-repeat:repeat-x;background-size:72px 26px;z-index:2}
+html.xmas .header::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2272%22%20height%3D%2226%22%20viewBox%3D%220%200%2072%2026%22%3E%3Cpath%20d%3D%22M0%202Q36%2020%2072%202%22%20fill%3D%22none%22%20stroke%3D%22%234A6A8C%22%20stroke-width%3D%221.6%22%2F%3E%3Crect%20x%3D%2216.5%22%20y%3D%226.75%22%20width%3D%223%22%20height%3D%223%22%20fill%3D%22%234A6A8C%22%2F%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2211.25%22%20r%3D%223.4%22%20fill%3D%22%23E55353%22%2F%3E%3Crect%20x%3D%2252.5%22%20y%3D%226.75%22%20width%3D%223%22%20height%3D%223%22%20fill%3D%22%234A6A8C%22%2F%3E%3Ccircle%20cx%3D%2254%22%20cy%3D%2211.25%22%20r%3D%223.4%22%20fill%3D%22%233FAE6E%22%2F%3E%3C%2Fsvg%3E");animation:xmTw 2.4s ease-in-out infinite}
+html.xmas .header::after{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2272%22%20height%3D%2226%22%20viewBox%3D%220%200%2072%2026%22%3E%3Cpath%20d%3D%22M0%202Q36%2020%2072%202%22%20fill%3D%22none%22%20stroke%3D%22%234A6A8C%22%20stroke-width%3D%221.6%22%2F%3E%3Crect%20x%3D%2234.5%22%20y%3D%229%22%20width%3D%223%22%20height%3D%223%22%20fill%3D%22%234A6A8C%22%2F%3E%3Ccircle%20cx%3D%2236%22%20cy%3D%2213.5%22%20r%3D%223.4%22%20fill%3D%22%23F2C24B%22%2F%3E%3Crect%20x%3D%220.5%22%20y%3D%220.7999999999999998%22%20width%3D%223%22%20height%3D%223%22%20fill%3D%22%234A6A8C%22%2F%3E%3Ccircle%20cx%3D%222%22%20cy%3D%225.3%22%20r%3D%223.4%22%20fill%3D%22%234DA3FF%22%2F%3E%3Crect%20x%3D%2268.5%22%20y%3D%220.7999999999999998%22%20width%3D%223%22%20height%3D%223%22%20fill%3D%22%234A6A8C%22%2F%3E%3Ccircle%20cx%3D%2270%22%20cy%3D%225.3%22%20r%3D%223.4%22%20fill%3D%22%234DA3FF%22%2F%3E%3C%2Fsvg%3E");animation:xmTw 2.4s ease-in-out infinite 1.2s}
+@keyframes xmTw{0%,100%{opacity:1}50%{opacity:.35}}
+html.xmas .bottom-nav::before{content:"";position:absolute;left:14px;right:14px;top:-9px;height:14px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%2214%22%20viewBox%3D%220%200%20120%2014%22%3E%3Cpath%20d%3D%22M0%200H120V6Q110%2014%20100%207Q90%2012%2080%206Q70%2014%2060%207Q50%2013%2040%206Q30%2014%2020%207Q10%2012%200%206Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23BFD9F6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fsvg%3E") repeat-x top/120px 14px}
+html.xmas .xm-lhat{width:24px;height:20px;left:-7px;top:-9px;transform:rotate(-14deg)}
+html.xmas .xm-ahat{width:22px;height:19px;left:-7px;top:-10px;transform:rotate(-16deg)}
+
+html.xmas .title-header{border-bottom:2px dotted var(--xm-ice);padding-bottom:8px}
+html.xmas .title-header .xm-hb{display:inline-block;position:static;width:20px;height:20px;vertical-align:-4px;margin-right:6px}
+html.xmas .home-live-stat{border:1.5px solid #fff;box-shadow:0 8px 18px -10px rgba(47,127,216,.45),0 0 0 1px var(--xm-ice);border-top:3px solid var(--xm-red)}
+html.xmas .home-live-stat:nth-child(3n+2){border-top-color:var(--xm-green)}
+html.xmas .home-live-stat:nth-child(3n){border-top-color:var(--xm-gold)}
+html.xmas .mini-profile-bar{border:1.5px solid #fff;border-radius:18px;box-shadow:0 8px 18px -10px rgba(47,127,216,.45),0 0 0 1px var(--xm-ice)}
+html.xmas .mini-profile-avatar{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--xm-red)}
+
+html.xmas .xm-count{position:relative;display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:7px 8px 7px 46px;min-height:46px;overflow:hidden;border-radius:16px;background:linear-gradient(100deg,rgba(255,255,255,.92),rgba(232,243,255,.88));border:1.5px solid #fff;box-shadow:0 8px 16px -12px rgba(47,127,216,.6),0 0 0 1px var(--xm-ice);cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.xmas .xm-count::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:repeating-linear-gradient(135deg,#D64545 0 6px,#fff 6px 12px)}
+html.xmas[data-theme="dark"] .xm-count{background:linear-gradient(100deg,rgba(22,40,68,.92),rgba(14,29,51,.9));border-color:rgba(255,255,255,.12)}
+.xm-count{display:none}
+.xm-count .xm-cfig{position:absolute;left:11px;bottom:2px;width:26px;height:35px}
+.xm-ctl{flex:1;min-width:0}
+.xm-ctl b{display:block;font-size:12px;font-weight:600;line-height:1.25;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xm-ctl span{display:block;font-size:10px;line-height:1.4;color:var(--text-secondary);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xm-ctv{display:flex;align-items:center;gap:3px;flex:none}
+.xm-ctv i{font-style:normal;display:flex;flex-direction:column;align-items:center;min-width:31px;padding:3px 3px 2px;border-radius:9px;text-align:center;font-size:12.5px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;color:#C23A3A;background:#FDE3E3;box-shadow:inset 0 0 0 1px rgba(214,69,69,.18)}
+.xm-ctv i:nth-child(2){color:#25794A;background:#DDF1E5;box-shadow:inset 0 0 0 1px rgba(46,139,87,.2)}
+.xm-ctv i:nth-child(3){color:#8A6508;background:#FBEFC9;box-shadow:inset 0 0 0 1px rgba(201,154,44,.28)}
+.xm-ctv small{display:block;font-size:8.5px;font-weight:400;line-height:1.5;opacity:.85}
+html.xmas[data-theme="dark"] .xm-ctv i{color:#FF9A9A;background:rgba(214,69,69,.2);box-shadow:none}
+html.xmas[data-theme="dark"] .xm-ctv i:nth-child(2){color:#7FE0A8;background:rgba(46,139,87,.26)}
+html.xmas[data-theme="dark"] .xm-ctv i:nth-child(3){color:#F2D27A;background:rgba(233,185,73,.2)}
+
+html.xmas .home-banner-carousel{position:relative;border-radius:22px;border:3px solid #fff;box-shadow:0 12px 26px -12px rgba(47,127,216,.6),0 0 0 1px var(--xm-ice)}
+html.xmas .home-banner-carousel::before{content:"";position:absolute;left:0;right:0;top:0;height:16px;z-index:3;pointer-events:none;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%2214%22%20viewBox%3D%220%200%20120%2014%22%3E%3Cpath%20d%3D%22M0%200H120V6Q110%2014%20100%207Q90%2012%2080%206Q70%2014%2060%207Q50%2013%2040%206Q30%2014%2020%207Q10%2012%200%206Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23BFD9F6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fsvg%3E") repeat-x top/120px 14px}
+html.xmas .home-banner-carousel::after{content:"ခရစ္စမတ်နှင့် နှစ်သစ်ကူး မင်္ဂလာပါ";position:absolute;left:10px;bottom:10px;z-index:3;pointer-events:none;padding:4px 11px;border-radius:12px;background:rgba(214,69,69,.92);color:#fff;font-size:11.5px;font-weight:500}
+html.xmas .xm-bnman{right:8px;bottom:-2px;width:46px;height:60px}
+html.xmas .xm-bnstar{left:10px;top:12px;width:20px;height:20px;animation:xmTw 2.2s ease-in-out infinite}
+
+html.xmas .game-card{border:2px solid #fff;border-radius:22px;box-shadow:0 8px 18px -8px rgba(47,127,216,.45),0 0 0 1px #F2BDBD}
+html.xmas .game-card:nth-child(3n+2){box-shadow:0 8px 18px -8px rgba(47,127,216,.45),0 0 0 1px #B7DEC6}
+html.xmas .game-card:nth-child(3n){box-shadow:0 8px 18px -8px rgba(47,127,216,.45),0 0 0 1px var(--xm-ice)}
+html.xmas .xm-cap,html.xmas .skel-game-card::before,html.xmas .skel-software-card::before{left:0;right:0;top:0;height:12px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%2214%22%20viewBox%3D%220%200%20120%2014%22%3E%3Cpath%20d%3D%22M0%200H120V6Q110%2014%20100%207Q90%2012%2080%206Q70%2014%2060%207Q50%2013%2040%206Q30%2014%2020%207Q10%2012%200%206Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23BFD9F6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fsvg%3E") repeat-x top/100px 12px;z-index:5}
+html.xmas .xm-gc{left:3px;top:-2px;width:24px;height:22px;transform:rotate(-16deg);z-index:6}
+html.xmas .xm-gc.r{left:auto;right:4px;top:3px;width:18px;height:18px;transform:rotate(12deg)}
+
+html.xmas .package-card{border-color:var(--xm-ice);background:linear-gradient(#fff,#F3F8FF)}
+html.xmas[data-theme="dark"] .package-card{background:linear-gradient(#10223A,#0D1B30)}
+html.xmas .package-card.type-topup{border-radius:20px}
+html.xmas .package-card.type-currency{border-radius:18px;border-style:dashed}
+html.xmas .package-card.type-software{border-radius:12px}
+html.xmas .package-card.selected{border-color:var(--xm-green);border-style:solid;box-shadow:0 0 0 3px rgba(46,139,87,.22),0 10px 22px -10px rgba(46,139,87,.6)}
+html.xmas .package-card.pc-is-top{box-shadow:0 0 0 2px rgba(214,69,69,.35),0 10px 22px -10px rgba(214,69,69,.6)}
+html.xmas .package-card.pc-is-hot{box-shadow:0 0 0 2px rgba(233,185,73,.5),0 10px 22px -10px rgba(233,185,73,.7)}
+html.xmas .pc-price-bar{background:linear-gradient(90deg,#FDEDED,#E9F6EE)}
+html.xmas[data-theme="dark"] .pc-price-bar{background:linear-gradient(90deg,rgba(214,69,69,.16),rgba(46,139,87,.16))}
+html.xmas .pc-price{color:#C23A3A}
+html.xmas[data-theme="dark"] .pc-price{color:#FF9A9A}
+html.xmas .pc-topup-btn{background:linear-gradient(135deg,#3FA46A,#2E8B57)!important;color:#fff!important}
+html.xmas .xm-bow{left:50%;top:1px;width:26px;height:20px;margin-left:-13px;z-index:6}
+html.xmas .xm-flk{right:5px;top:5px;width:14px;height:14px;opacity:.9}
+html.xmas .xm-stripe{left:0;top:0;bottom:0;width:6px;background:repeating-linear-gradient(45deg,#D64545 0 6px,#fff 6px 12px);z-index:3}
+
+html.xmas .pkg-type-tabs{background:rgba(255,255,255,.6);border:1px solid var(--xm-ice);border-radius:16px}
+html.xmas[data-theme="dark"] .pkg-type-tabs{background:rgba(255,255,255,.05)}
+html.xmas .pkg-type-tab.active{color:var(--xm-red);background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cg%20stroke%3D%22%237FB2EE%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M12%202v20M3.3%207l17.4%2010M3.3%2017L20.7%207%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");background-repeat:no-repeat;background-position:right 7px top 5px;background-size:10px;box-shadow:0 5px 12px -6px rgba(214,69,69,.5)}
+html.xmas .pay-type-tab.active{background:var(--xm-gold)!important;color:#4A3500!important;border-radius:14px}
+html.xmas .wtx-chip{border-radius:999px}
+html.xmas .wtx-chip.active{background:var(--xm-green)!important;color:#fff!important;border-color:var(--xm-green)!important}
+html.xmas .game-list-tab-btn.active{background:var(--xm-red)!important;color:#fff!important}
+html.xmas .wseg-btn{border-radius:14px}
+
+html.xmas .profile-card{position:relative;background:linear-gradient(180deg,#fff,#EDF5FF)!important;border:2px solid #fff!important;border-radius:26px!important;box-shadow:0 16px 32px -16px rgba(47,127,216,.55),0 0 0 1px var(--xm-ice)!important}
+html.xmas[data-theme="dark"] .profile-card{background:linear-gradient(180deg,#12253F,#0E1D33)!important;border-color:rgba(255,255,255,.1)!important}
+html.xmas .xm-ice{left:12px;right:12px;top:0;height:16px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%2216%22%20viewBox%3D%220%200%20120%2016%22%3E%3Cpath%20d%3D%22M0%200H120V3L112%203L108%2015L104%203L92%203L88%2010L84%203L72%203L68%2013L64%203L52%203L48%209L44%203L32%203L28%2014L24%203L12%203L8%209L4%203L0%203Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23BFD9F6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fsvg%3E") repeat-x top/120px 16px;z-index:5}
+html.xmas .xm-peng{right:12px;top:10px;width:46px;height:54px}
+html.xmas .profile-hero-name{color:var(--text)}
+
+html.xmas .history-card{position:relative;border:1.5px dashed var(--xm-ice)!important;border-radius:16px!important}
+html.xmas .history-card:nth-child(odd){box-shadow:inset 5px 0 0 var(--xm-red)}
+html.xmas .history-card:nth-child(even){box-shadow:inset 5px 0 0 var(--xm-green)}
+html.xmas .xm-hcap{left:10px;right:10px;top:0;height:8px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22120%22%20height%3D%2214%22%20viewBox%3D%220%200%20120%2014%22%3E%3Cpath%20d%3D%22M0%200H120V6Q110%2014%20100%207Q90%2012%2080%206Q70%2014%2060%207Q50%2013%2040%206Q30%2014%2020%207Q10%2012%200%206Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23BFD9F6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fsvg%3E") repeat-x top/80px 8px}
+html.xmas .od-receipt{border-top:4px dashed var(--xm-red);border-radius:14px}
+html.xmas .od-total{color:var(--xm-green)}
+
+html.xmas .wallet-balance-card{position:relative}
+html.xmas .xm-tree{right:12px;bottom:6px;width:44px;height:58px;z-index:3}
+
+html.xmas .side-drawer::before{content:"";position:absolute;left:0;top:22px;bottom:22px;width:5px;border-radius:5px;background:repeating-linear-gradient(135deg,#D64545 0 8px,#fff 8px 16px);z-index:3;pointer-events:none}
+html.xmas .pg-orb1{background:radial-gradient(circle,rgba(214,69,69,.26),transparent 68%)!important}
+html.xmas .pg-orb2{background:radial-gradient(circle,rgba(46,139,87,.24),transparent 68%)!important}
+html.xmas .pg-avatar{position:relative;background:conic-gradient(#D64545 0 25%,#fff 0 50%,#D64545 0 75%,#fff 0)!important}
+html.xmas .pg-glider{box-shadow:0 8px 18px -10px rgba(214,69,69,.55),inset 0 0 0 1px rgba(214,69,69,.14)}
+html.xmas .pg-glider::after{background:var(--xm-red)}
+html.xmas .pg-item:nth-of-type(3n+1) .pg-chip{background:#FDE3E3!important}
+html.xmas .pg-item:nth-of-type(3n+2) .pg-chip{background:#DDF1E5!important}
+html.xmas .pg-item:nth-of-type(3n) .pg-chip{background:#FBEFC9!important}
+html.xmas .pg-item:nth-of-type(3n+1) .pg-chip .ui-icon{stroke:#C23A3A!important}
+html.xmas .pg-item:nth-of-type(3n+2) .pg-chip .ui-icon{stroke:#2E8B57!important}
+html.xmas .pg-item:nth-of-type(3n) .pg-chip .ui-icon{stroke:#A47A12!important}
+html.xmas .pg-item.active .pg-chip{background:linear-gradient(135deg,#E35D5D,#C23A3A)!important}
+html.xmas .pg-cta{background:linear-gradient(135deg,#3FA46A,#2E8B57)!important}
+.xm-dfoot{display:none}
+html.xmas .xm-dfoot{display:flex;flex:none;flex-direction:column;gap:8px;margin-top:10px}
+.xm-figs{display:flex;align-items:flex-end;justify-content:space-between;height:54px}
+.xm-figs span{display:block;flex:none}
+.xm-figs .s1{width:34px;height:52px}
+.xm-figs .s2{width:30px;height:46px}
+.xm-figs .s3{width:32px;height:32px}
+.xm-figs .s5{width:18px;height:38px}
+.xm-figs .s4{width:36px;height:50px}
+.xm-snowbtn{width:100%;height:36px;border:1px solid var(--xm-ice);border-radius:12px;background:#fff;color:var(--accent);font:inherit;font-size:12px;font-weight:500;cursor:pointer}
+html.xmas[data-theme="dark"] .xm-snowbtn{background:rgba(255,255,255,.07)}
+
+html.xmas[data-theme="dark"] .pg-item:nth-of-type(3n+1) .pg-chip{background:rgba(214,69,69,.22)!important}
+html.xmas[data-theme="dark"] .pg-item:nth-of-type(3n+2) .pg-chip{background:rgba(46,139,87,.28)!important}
+html.xmas[data-theme="dark"] .pg-item:nth-of-type(3n) .pg-chip{background:rgba(233,185,73,.22)!important}
+html.xmas[data-theme="dark"] .pg-item:nth-of-type(3n+1) .pg-chip .ui-icon{stroke:#FF9A9A!important}
+html.xmas[data-theme="dark"] .pg-item:nth-of-type(3n+2) .pg-chip .ui-icon{stroke:#7FE0A8!important}
+html.xmas[data-theme="dark"] .pg-item:nth-of-type(3n) .pg-chip .ui-icon{stroke:#F2D27A!important}
+#xm-sleigh svg{display:block;width:100%;height:100%;overflow:visible}
+#xm-sleigh .xs-th,#xm-sleigh .xs-sh{animation-duration:.9s;animation-timing-function:ease-in-out;animation-iteration-count:infinite;animation-delay:var(--d,0s)}
+#xm-sleigh .xs-th{animation-name:xsTh}#xm-sleigh .xs-sh{animation-name:xsSh}
+#xm-sleigh .xs-rd{animation:xsBob .9s ease-in-out infinite;transform-origin:18px 20px}
+#xm-sleigh .xs-hd{animation:xsHd .9s ease-in-out -.15s infinite;transform-origin:29px 15px}
+#xm-sleigh .xs-an{animation:xsAn .9s ease-in-out -.35s infinite;transform-origin:37px 3px}
+#xm-sleigh .xs-tl{animation:xsTl .45s ease-in-out infinite alternate;transform-origin:5px 18px}
+#xm-sleigh .xs-ear{animation:xsEar 5s ease-in-out infinite;transform-origin:35px 5px}
+#xm-sleigh .xs-nose{animation:xsNose 1.4s ease-in-out infinite;transform-origin:47.6px 10.8px}
+#xm-sleigh .xs-bl{animation:xsBl .45s ease-in-out infinite alternate;transform-origin:28px 19px}
+#xm-sleigh .xs-slb{animation:xsSl .9s ease-in-out -.25s infinite;transform-origin:30px 36px}
+#xm-sleigh .xs-pom{animation:xsPom .9s ease-in-out infinite;transform-origin:37px 6px}
+#xm-sleigh .xs-bd{animation:xsBd .9s ease-in-out infinite;transform-origin:33px 17px}
+#xm-sleigh .xs-sk{animation:xsSk .9s ease-in-out infinite;transform-origin:13px 28px}
+#xm-sleigh .xs-gf{animation:xsGf .9s ease-in-out infinite;transform-origin:12px 14px}
+#xm-sleigh .xs-sp{animation:xsSp 1.8s linear infinite;animation-delay:var(--d,0s)}
+@keyframes xsTh{0%,100%{transform:rotate(-38deg)}50%{transform:rotate(32deg)}}
+@keyframes xsSh{0%,100%{transform:rotate(6deg)}35%{transform:rotate(62deg)}65%{transform:rotate(14deg)}}
+@keyframes xsBob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-2.4px) rotate(2deg)}}
+@keyframes xsHd{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(5deg)}}
+@keyframes xsAn{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(5deg)}}
+@keyframes xsTl{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+@keyframes xsEar{0%,70%,100%{transform:rotate(0)}74%{transform:rotate(-20deg)}78%{transform:rotate(4deg)}82%{transform:rotate(-12deg)}86%{transform:rotate(0)}}
+@keyframes xsNose{0%,100%{opacity:.25;transform:scale(1)}50%{opacity:.6;transform:scale(1.3)}}
+@keyframes xsBl{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+@keyframes xsSl{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-1.8px) rotate(-1.8deg)}}
+@keyframes xsPom{0%,100%{transform:rotate(-16deg)}50%{transform:rotate(18deg)}}
+@keyframes xsBd{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(3deg)}}
+@keyframes xsSk{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.95)}}
+@keyframes xsGf{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(7deg)}}
+@keyframes xsSp{0%{transform:translate(0,0) scale(1);opacity:0}15%{opacity:1}100%{transform:translate(-34px,var(--dy,4px)) scale(.3);opacity:0}}
+html.perf-low #xm-sleigh *,html.is-scrolling #xm-sleigh *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){html.xmas #xm-sleigh{animation:none;display:none}html.xmas .header::before,html.xmas .header::after,html.xmas .xm-bnstar{animation:none}}
+</style>
+<script id="xmas-theme-js">
+(function () {
+  'use strict';
+  var D = document, R = D.documentElement, KEY = 'linn_xmas', SK = 'linn_xmas_snow';
+  function season() { var d = new Date(), m = d.getMonth(), n = d.getDate(); return (m === 11 && n >= 1) || (m === 0 && n <= 7); }
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function put2(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  var qs = location.search.match(/[?&]xmas=([01])/);
+  if (qs) put2(KEY, qs[1]);
+  var sv = get(KEY), ON = sv === null ? season() : sv === '1';
+  var rm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var ss = get(SK), SNOW = ss === null ? !rm : ss === '1';
+
+  var F = {
+    hat: '<svg viewBox="0 0 40 34"><path d="M5 27C7 12 17 3 31 5C28 10 29 19 34 27Z" fill="#D64545"/><path d="M5 27C6.5 19 10 12 16 7.5C13.5 14 13.5 21 15.5 27Z" fill="#B93434"/><path d="M27 8C28.5 14 29 21 32 27H34C30 20 28.5 11 31 5Z" fill="#EA7070" opacity=".6"/><path d="M13 22Q21 18 30 23" stroke="#B93434" stroke-width="1.1" fill="none" stroke-linecap="round" opacity=".55"/><rect x="2" y="25" width="35" height="8" rx="4" fill="#fff" stroke="#BFD9F6"/><path d="M7 29h4M14 30.5h5M23 29h4M30 30.5h3" stroke="#DCE9F8" stroke-width="1.5" stroke-linecap="round"/><circle cx="34.5" cy="5.5" r="4.7" fill="#fff" stroke="#BFD9F6"/><path d="M32 4.5q1.6-1.6 3.4-.6M33 7.5q1.8.8 3.2-.4" stroke="#DCE9F8" stroke-width="1" fill="none" stroke-linecap="round"/></svg>',
+    snowman: '<svg viewBox="0 0 48 64"><ellipse cx="24" cy="62" rx="15" ry="2" fill="#9FBCE0" opacity=".45"/><path d="M9 44L2.5 37.5M5.8 40.3L2.6 41.4M5.8 40.3L5.2 37.2M39 44L45.5 37.5M42.2 40.3L45.4 41.4M42.2 40.3L42.8 37.2" stroke="#7A4B27" stroke-width="2.2" stroke-linecap="round" fill="none"/><circle cx="24" cy="46" r="16" fill="#fff" stroke="#BCD5F2" stroke-width="1.6"/><path d="M34.5 36C40 44 37 55 28 60C37 57 42 47 38 39Z" fill="#DCE9F8"/><circle cx="24" cy="24" r="11" fill="#fff" stroke="#BCD5F2" stroke-width="1.6"/><path d="M31.5 17C35.5 22 33.5 30 27.5 33C33.5 31 36.5 24 33.5 18Z" fill="#DCE9F8"/><circle cx="17.5" cy="26" r="2" fill="#F7B6B6" opacity=".7"/><circle cx="30.5" cy="26" r="2" fill="#F7B6B6" opacity=".7"/><circle cx="20" cy="21.5" r="1.7" fill="#1F2430"/><circle cx="28" cy="21.5" r="1.7" fill="#1F2430"/><circle cx="20.5" cy="21" r=".5" fill="#fff"/><circle cx="28.5" cy="21" r=".5" fill="#fff"/><path d="M24 23.4L34 25.8L24 27.6Z" fill="#F08A24"/><path d="M24 23.4L34 25.8L24 25.5Z" fill="#F7A84B"/><path d="M19.5 29.8Q24 33.6 28.5 29.8" stroke="#1F2430" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-dasharray="1.2 2.2"/><rect x="13" y="11" width="22" height="4" rx="2" fill="#2B2F3A"/><path d="M17.5 12V3.5Q17.5 1.5 19.5 1.5H28.5Q30.5 1.5 30.5 3.5V12Z" fill="#2B2F3A"/><rect x="19" y="3" width="1.8" height="6" rx=".9" fill="#4A5163"/><rect x="17.5" y="8" width="13" height="3" fill="#D64545"/><path d="M26.5 8.2q2.2-2.6 4.4-.6-1.4 2.6-4.4.6z" fill="#2E8B57"/><circle cx="26.8" cy="8.8" r="1" fill="#D64545"/><path d="M12.5 32.5Q24 40 35.5 32.5L36 37.5Q24 44.5 12 37.5Z" fill="#D64545"/><path d="M17 35.4l-1.4 4.6M23 37l-1 4.4M29.5 36.6l.9 4.4" stroke="#fff" stroke-width="1.7" opacity=".85"/><path d="M30.5 38.5l5.2 10-4.8 1.7-3.6-9.2z" fill="#C23A3A"/><path d="M32.4 50.2l-.3 2M34.4 49.6l.1 2M36.2 48.8l.6 1.8" stroke="#E56A6A" stroke-width="1" stroke-linecap="round"/><circle cx="24" cy="47" r="1.8" fill="#1F2430"/><circle cx="24" cy="53.5" r="1.8" fill="#1F2430"/><circle cx="23.5" cy="46.5" r=".5" fill="#fff"/><circle cx="23.5" cy="53" r=".5" fill="#fff"/></svg>',
+    tree: '<svg viewBox="0 0 48 64"><ellipse cx="24" cy="62.5" rx="14" ry="1.8" fill="#9FBCE0" opacity=".45"/><rect x="20.5" y="54" width="7" height="8" rx="1" fill="#7A4B27"/><rect x="20.5" y="54" width="2.5" height="8" fill="#93602F"/><path d="M24 30L6 55Q24 60 42 55Z" fill="#2E8B57"/><path d="M6 55Q24 60 42 55L38.5 51Q24 56 9.5 51Z" fill="#256F46"/><path d="M24 30L13 45" stroke="#4CBF83" stroke-width="1.3" stroke-linecap="round" opacity=".7"/><path d="M24 19L11 43Q24 48 37 43Z" fill="#37A06A"/><path d="M11 43Q24 48 37 43L34 39.5Q24 44 14 39.5Z" fill="#2B8556"/><path d="M24 19L16 34" stroke="#5CCB94" stroke-width="1.3" stroke-linecap="round" opacity=".7"/><path d="M24 8L15 27Q24 31 33 27Z" fill="#43B27A"/><path d="M15 27Q24 31 33 27L30.5 24Q24 27.5 17.5 24Z" fill="#35976A"/><path d="M24 8L19 19" stroke="#78D9A3" stroke-width="1.3" stroke-linecap="round" opacity=".7"/><path d="M10.5 48Q24 54 38 47.5" stroke="#E9B949" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-dasharray="1.2 2.6"/><path d="M14.5 34.5Q24 39.5 34 33.5" stroke="#E9B949" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-dasharray="1.2 2.6"/><path d="M18 20Q24 23.5 30 19.5" stroke="#E9B949" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-dasharray="1.2 2.6"/><path d="M24 0l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#F4C84F" stroke="#C99A2C" stroke-width=".8" stroke-linejoin="round"/><circle cx="21" cy="23" r="2" fill="#D64545"/><circle cx="20.4" cy="22.4" r=".6" fill="#fff" opacity=".8"/><circle cx="28" cy="17.5" r="1.8" fill="#4DA3FF"/><circle cx="27.5" cy="17" r=".5" fill="#fff" opacity=".8"/><circle cx="17" cy="38" r="2.1" fill="#E9B949"/><circle cx="16.4" cy="37.4" r=".6" fill="#fff" opacity=".8"/><circle cx="29" cy="35" r="2.1" fill="#D64545"/><circle cx="28.4" cy="34.4" r=".6" fill="#fff" opacity=".8"/><circle cx="13" cy="51" r="2.2" fill="#D64545"/><circle cx="12.4" cy="50.4" r=".6" fill="#fff" opacity=".8"/><circle cx="23" cy="48" r="2" fill="#4DA3FF"/><circle cx="22.5" cy="47.5" r=".6" fill="#fff" opacity=".8"/><circle cx="33" cy="50.5" r="2.2" fill="#E9B949"/><circle cx="32.4" cy="49.9" r=".6" fill="#fff" opacity=".8"/></svg>',
+    peng: '<svg viewBox="0 0 48 58"><ellipse cx="24" cy="56.6" rx="16" ry="1.6" fill="#9FBCE0" opacity=".4"/><path d="M9 30Q0 41 8 49Q12 44 12 36Z" fill="#1E2B45"/><path d="M39 30Q48 41 40 49Q36 44 36 36Z" fill="#1E2B45"/><path d="M11 54.5Q17 50.5 22.5 54.5Q22 57.5 17 57.5Q12 57.5 11 54.5Z" fill="#F08A24"/><path d="M37 54.5Q31 50.5 25.5 54.5Q26 57.5 31 57.5Q36 57.5 37 54.5Z" fill="#F08A24"/><path d="M15 54.8v2.2M19 54.8v2.2M29 54.8v2.2M33 54.8v2.2" stroke="#D97514" stroke-width=".9" stroke-linecap="round"/><ellipse cx="24" cy="34" rx="16" ry="20" fill="#2B3A55"/><path d="M11.5 27Q9.5 36 13.5 46" stroke="#4A5E85" stroke-width="2" fill="none" stroke-linecap="round" opacity=".6"/><ellipse cx="24" cy="39" rx="10.5" ry="14.5" fill="#fff"/><path d="M31.5 30Q36 40 29 50Q35 47 34.5 38Z" fill="#E3EDF9"/><circle cx="18.5" cy="26" r="2.6" fill="#fff"/><circle cx="29.5" cy="26" r="2.6" fill="#fff"/><circle cx="18.8" cy="26.2" r="1.4" fill="#111"/><circle cx="29.2" cy="26.2" r="1.4" fill="#111"/><circle cx="19.3" cy="25.6" r=".5" fill="#fff"/><circle cx="29.7" cy="25.6" r=".5" fill="#fff"/><circle cx="14.5" cy="31" r="2" fill="#F4A0A0" opacity=".55"/><circle cx="33.5" cy="31" r="2" fill="#F4A0A0" opacity=".55"/><path d="M20 29.2Q24 27.2 28 29.2L24 35.5Z" fill="#F08A24"/><path d="M21 31.8H27L24 35.5Z" fill="#D9741A"/><path d="M10 18C12 5 26 0 37 8L35 18Z" fill="#D64545"/><path d="M10 18C10.5 12 13 7.5 17.5 4.5C16 9 16 13.5 17 18Z" fill="#B93434"/><path d="M29 5C32 6 34.500 7 36.500 9" stroke="#EA7070" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".7"/><rect x="9" y="15.500" width="30" height="5.500" rx="2.750" fill="#fff" stroke="#BFD9F6" stroke-width=".8"/><path d="M14 18.300h3M22 19h4M31 18.300h3" stroke="#DCE9F8" stroke-width="1.300" stroke-linecap="round"/><circle cx="38" cy="8" r="3.800" fill="#fff" stroke="#BFD9F6" stroke-width=".8"/></svg>',
+    gift: '<svg viewBox="0 0 40 40"><ellipse cx="20" cy="38.600" rx="15" ry="1.500" fill="#9FBCE0" opacity=".4"/><rect x="4" y="17" width="32" height="21" rx="3" fill="#D64545"/><rect x="4" y="17" width="9" height="21" rx="3" fill="#B93434" opacity=".5"/><circle cx="26" cy="27" r="1" fill="#fff" opacity=".6"/><circle cx="30.500" cy="32.500" r="1" fill="#fff" opacity=".6"/><circle cx="9" cy="30" r="1" fill="#fff" opacity=".5"/><rect x="2" y="11.500" width="36" height="8" rx="3" fill="#E35D5D"/><rect x="2.800" y="12.200" width="34.400" height="2.800" rx="1.400" fill="#F08585" opacity=".7"/><rect x="17" y="11.500" width="6" height="26.500" fill="#E9B949"/><rect x="17" y="11.500" width="2.200" height="26.500" fill="#F6D470"/><path d="M20 11.500C14 1 5 3.500 9.500 9.500C12 12 17 11.500 20 11.500Z" fill="#F2C24B" stroke="#C99A2C" stroke-width=".8" stroke-linejoin="round"/><path d="M20 11.500C26 1 35 3.500 30.500 9.500C28 12 23 11.500 20 11.500Z" fill="#F2C24B" stroke="#C99A2C" stroke-width=".8" stroke-linejoin="round"/><path d="M12 8.500Q15 6 18 10M28 8.500Q25 6 22 10" stroke="#C99A2C" stroke-width=".8" fill="none" stroke-linecap="round"/><circle cx="20" cy="11" r="2.800" fill="#E9B949" stroke="#C99A2C" stroke-width=".8"/><circle cx="19.200" cy="10.200" r=".8" fill="#FBE08A"/></svg>',
+    bell: '<svg viewBox="0 0 32 36"><path d="M16 3a3 3 0 0 1 3 3c6 1.500 8 6 8 12v6l3 4H2l3-4v-6c0-6 2-10.500 8-12a3 3 0 0 1 3-3z" fill="#EBBB3F" stroke="#B8872A" stroke-width="1" stroke-linejoin="round"/><path d="M23 12c2.500 2.500 3 6 3 10v3l2.500 3.500H24l-.5-4v-6c0-3-.5-4.500-1.500-6.500z" fill="#C99A2C" opacity=".5"/><path d="M9 15c0-4 2-6.500 5-7.500" stroke="#FFF1B8" stroke-width="2" fill="none" stroke-linecap="round" opacity=".85"/><rect x="2" y="27" width="28" height="3.200" rx="1.600" fill="#D4A235" stroke="#B8872A" stroke-width=".8"/><circle cx="16" cy="32.500" r="3" fill="#B8872A"/><circle cx="15.200" cy="31.700" r=".9" fill="#E6BE5A"/><path d="M16 7q-3-4.500-8-3 1.500 5 8 3z" fill="#37A06A"/><path d="M16 7q3-4.500 8-3-1.500 5-8 3z" fill="#2E8B57"/><circle cx="16" cy="7" r="1.700" fill="#D64545"/><circle cx="15.500" cy="6.500" r=".5" fill="#fff" opacity=".8"/></svg>',
+    star: '<svg viewBox="0 0 32 32"><path d="M16 2l4.2 9 9.800 1.200-7.200 6.800 1.900 9.700L16 23.600 7.300 28.700l1.900-9.700L2 12.200 11.800 11z" fill="#F4C84F" stroke="#C99A2C" stroke-width="1" stroke-linejoin="round"/><path d="M16 2l4.2 9 9.800 1.200-7.200 6.800 1.900 9.700L16 23.600z" fill="#E2AC34" opacity=".55"/><path d="M16 2l-4.200 9L16 16.200l4.200-5.200z" fill="#FBE08A" opacity=".8"/><circle cx="12.500" cy="12.500" r="1.100" fill="#fff" opacity=".85"/></svg>',
+    candy: '<svg viewBox="0 0 24 44"><path d="M19 40V12a7 7 0 0 0-14 0" fill="none" stroke="#D3E4F8" stroke-width="8" stroke-linecap="round"/><path d="M19 40V12a7 7 0 0 0-14 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M19 40V12a7 7 0 0 0-14 0" fill="none" stroke="#D64545" stroke-width="6" stroke-dasharray="5 5" stroke-linecap="butt"/><path d="M16.800 40V13" stroke="#fff" stroke-width="1" stroke-linecap="round" opacity=".55"/><path d="M19 25C15 21 13.500 24 15.200 26C16.500 27.200 18.300 26.500 19 25zM19 25C23 21 24.500 24 22.800 26C21.500 27.200 19.700 26.500 19 25z" fill="#2E8B57"/><circle cx="19" cy="25.200" r="1.500" fill="#43B27A"/></svg>',
+    flake: '<svg viewBox="0 0 24 24"><g stroke="#7FB2EE" stroke-width="1.800" stroke-linecap="round" fill="none"><path d="M12 2v20M12 5.500l-2.600-2.200M12 5.500l2.600-2.200M12 18.500l-2.600 2.200M12 18.500l2.600 2.200"/><g transform="rotate(60 12 12)"><path d="M12 2v20M12 5.500l-2.600-2.200M12 5.500l2.600-2.200M12 18.500l-2.600 2.200M12 18.500l2.600 2.200"/></g><g transform="rotate(120 12 12)"><path d="M12 2v20M12 5.500l-2.600-2.200M12 5.500l2.600-2.200M12 18.500l-2.600 2.200M12 18.500l2.600 2.200"/></g></g><circle cx="12" cy="12" r="2" fill="#fff" stroke="#7FB2EE" stroke-width="1"/></svg>',
+    bow: '<svg viewBox="0 0 26 20"><path d="M13 10.500L8 19l3.200-1 1.600 2.200L13 12.500zM13 10.500L18 19l-3.200-1-1.600 2.200L13 12.500z" fill="#B93434"/><path d="M13 10C6 0 0 3 3 9c2 4 8 2 10 1z" fill="#D64545"/><path d="M13 10C20 0 26 3 23 9c-2 4-8 2-10 1z" fill="#D64545"/><path d="M11.500 9.200C7 3.500 3.800 4.500 5 7.500M14.500 9.200C19 3.500 22.200 4.500 21 7.500" stroke="#F08585" stroke-width="1.100" fill="none" stroke-linecap="round" opacity=".8"/><path d="M11.500 10.500C8.500 9.800 6.500 9.300 4.500 8.500M14.500 10.500C17.500 9.800 19.500 9.300 21.500 8.500" stroke="#B93434" stroke-width=".9" fill="none" stroke-linecap="round" opacity=".7"/><circle cx="13" cy="10" r="3.200" fill="#E9B949" stroke="#C99A2C" stroke-width=".8"/><circle cx="12" cy="9" r=".9" fill="#FBE08A"/></svg>',
+    ginger: '<svg viewBox="0 0 40 48"><path d="M10 20h20l8 6-4 5-6-3v8l5 10h-8l-3-7-3 7h-8l5-10v-8l-6 3-4-5z" fill="#B8733A" stroke="#8F5424" stroke-width="1" stroke-linejoin="round"/><circle cx="20" cy="9" r="8" fill="#B8733A" stroke="#8F5424" stroke-width="1"/><path d="M13 12Q12 4 20 2" stroke="#D18F55" stroke-width="1.500" fill="none" stroke-linecap="round" opacity=".7"/><circle cx="16.500" cy="8" r="1.500" fill="#fff"/><circle cx="23.500" cy="8" r="1.500" fill="#fff"/><circle cx="16.700" cy="8.200" r=".7" fill="#2B1A0E"/><circle cx="23.700" cy="8.200" r=".7" fill="#2B1A0E"/><circle cx="14" cy="11.500" r="1.400" fill="#E08A7A" opacity=".7"/><circle cx="26" cy="11.500" r="1.400" fill="#E08A7A" opacity=".7"/><path d="M16 11.800Q20 15.200 24 11.800" stroke="#fff" fill="none" stroke-width="1.400" stroke-linecap="round"/><path d="M20 19.500C15.500 15.500 13.500 19 15.500 21C17 22.300 19.200 21.500 20 19.500zM20 19.500C24.500 15.500 26.500 19 24.500 21C23 22.300 20.800 21.500 20 19.500z" fill="#D64545"/><circle cx="20" cy="19.800" r="1.400" fill="#B93434"/><circle cx="20" cy="26" r="1.800" fill="#D64545"/><circle cx="20" cy="31.500" r="1.800" fill="#2E8B57"/><circle cx="20" cy="37" r="1.800" fill="#4DA3FF"/><circle cx="19.500" cy="25.500" r=".5" fill="#fff"/><circle cx="19.500" cy="31" r=".5" fill="#fff"/><circle cx="19.500" cy="36.500" r=".5" fill="#fff"/><path d="M12.500 43.500h5.500M26 43.500h5.500" stroke="#fff" stroke-width="1.600" stroke-linecap="round"/><circle cx="34.600" cy="27.800" r="1.300" fill="#fff"/><circle cx="7.400" cy="27.800" r="1.300" fill="#fff"/></svg>',
+    sleigh: '<svg viewBox="0 0 140 58"><g transform="translate(2 38)"><path class="xs-sp" style="--d:0s;--dy:6px" d="M0-3L.9-.9 3 0 .9.9 0 3-.9.9-3 0-.9-.9z" fill="#E9B949"/></g><g transform="translate(0 46)"><path class="xs-sp" style="--d:-.6s;--dy:-4px" d="M0-2.4L.7-.7 2.4 0 .7.7 0 2.4-.7.7-2.4 0-.7-.7z" fill="#85B7EB"/></g><g transform="translate(4 30)"><path class="xs-sp" style="--d:-1.2s;--dy:-8px" d="M0-2.4L.7-.7 2.4 0 .7.7 0 2.4-.7.7-2.4 0-.7-.7z" fill="#fff"/></g><g transform="translate(2 52)"><circle class="xs-sp" style="--d:-.3s;--dy:3px" r="1.3" fill="#fff"/></g><g transform="translate(0 41)"><circle class="xs-sp" style="--d:-.9s;--dy:8px" r="1.2" fill="#F4C84F"/></g><g transform="translate(0 8)"><g class="xs-slb"><path d="M1 38.500Q0 42 4 42H50Q58 42 58 35" stroke="#E9B949" stroke-width="2.600" fill="none" stroke-linecap="round"/><path d="M14 35v7M44 35v7" stroke="#C99A2C" stroke-width="2" stroke-linecap="round"/><g class="xs-sk"><ellipse cx="13" cy="22" rx="8.500" ry="8.500" fill="#8A5A2B"/><path d="M17 16c3 4 2 11-3 14 6-1 9-8 6-14z" fill="#6B4423" opacity=".6"/><rect x="9.500" y="13.500" width="7" height="2.600" rx="1.200" fill="#E9B949"/><g class="xs-gf"><rect x="8.500" y="7.500" width="7" height="6" rx="1" fill="#4DA3FF"/><rect x="11.400" y="7.500" width="1.200" height="6" fill="#fff"/></g></g><path d="M24 32Q24 20 33 20Q42 20 42 32Z" fill="#E35D5D"/><path d="M24 28.200h18v2.200H24z" fill="#2B2F3A"/><rect x="31" y="27.800" width="4" height="3" rx=".8" fill="#E9B949"/><path d="M40 25Q44 25 46.500 23" stroke="#E35D5D" stroke-width="3.400" stroke-linecap="round" fill="none"/><circle cx="47" cy="23" r="2" fill="#fff"/><circle cx="33" cy="13.500" r="5.600" fill="#F6D2B3"/><circle cx="29.800" cy="15" r="1.200" fill="#F1A9A0" opacity=".8"/><circle cx="36.200" cy="15" r="1.200" fill="#F1A9A0" opacity=".8"/><circle cx="30.900" cy="12.500" r=".8" fill="#1F2430"/><circle cx="35.100" cy="12.500" r=".8" fill="#1F2430"/><g class="xs-bd"><path d="M27.500 15.500Q33 29 38.500 15.500Q36.500 21 33 21Q29.500 21 27.500 15.500Z" fill="#fff"/></g><path d="M29.500 16Q33 14.800 36.500 16Q35 18.200 33 17.600Q31 18.200 29.500 16Z" fill="#fff"/><circle cx="33" cy="14.600" r="1.100" fill="#E88B7A"/><path d="M27.500 12C29.500 2 38.500 2 39.500 10.500Z" fill="#D64545"/><rect x="26.800" y="10.600" width="13.400" height="3.400" rx="1.700" fill="#fff"/><g class="xs-pom"><circle cx="39.500" cy="8" r="2.600" fill="#fff"/></g><path d="M5 26H50Q58 26 58 17V29Q58 36 48 36H10Q5 36 5 30Z" fill="#D64545"/><path d="M5.500 31.500H58V29.500Q58 36 48 36H10Q5 36 5.500 31.500Z" fill="#B93434"/><path d="M7 28.500H55" stroke="#E9B949" stroke-width="1.300"/><path d="M58 17Q58 12 53.500 12" stroke="#E9B949" stroke-width="1.800" fill="none" stroke-linecap="round"/><path d="M5 26Q2 26 2.500 22" stroke="#E9B949" stroke-width="1.600" fill="none" stroke-linecap="round"/><g class="xs-bl"><circle cx="53.500" cy="13.500" r="1.800" fill="#F6D470" stroke="#C99A2C" stroke-width=".6"/></g></g></g><path d="M47 31Q80 24 113 28" stroke="#E9B949" stroke-width="1.100" fill="none" stroke-linecap="round"><animate attributeName="d" dur="0.9s" repeatCount="indefinite" values="M47 31Q80 24 113 28;M47 31Q80 31 113 28;M47 31Q80 24 113 28"/></path><path d="M88 33Q73 37 58 37" stroke="#C99A2C" stroke-width="1.200" fill="none" stroke-linecap="round"><animate attributeName="d" dur="0.9s" repeatCount="indefinite" values="M88 33Q73 37 58 37;M88 33Q73 41 58 37;M88 33Q73 37 58 37"/></path><g transform="translate(84 12)"><g class="xs-rd"><g class="xs-th" style="transform-origin:27px 24px;--d:-.45s"><path d="M27 24v8" stroke="#5A381C" stroke-width="3.200" stroke-linecap="round"/><g class="xs-sh" style="transform-origin:27px 32px;--d:-.45s"><path d="M27 32v7.500" stroke="#5A381C" stroke-width="2.200" stroke-linecap="round"/><rect x="25.400" y="38.600" width="3.200" height="2.400" rx="1" fill="#2B2F3A"/></g></g><g class="xs-th" style="transform-origin:9px 24px;--d:-.57s"><path d="M9 24v8" stroke="#5A381C" stroke-width="3.200" stroke-linecap="round"/><g class="xs-sh" style="transform-origin:9px 32px;--d:-.57s"><path d="M9 32v7.500" stroke="#5A381C" stroke-width="2.200" stroke-linecap="round"/><rect x="7.400" y="38.600" width="3.200" height="2.400" rx="1" fill="#2B2F3A"/></g></g><g class="xs-tl"><path d="M5 18q-4-1-4.500 3 3 2 5.500-.5z" fill="#F4E6D3"/></g><ellipse cx="18" cy="20" rx="14" ry="7.500" fill="#8A5A2B"/><path d="M8 24Q18 31 28 24Q26 28 18 28.500Q10 28 8 24Z" fill="#B07A44"/><path d="M12 13Q18 10.500 24 13L23 18Q18 16 13 18Z" fill="#D64545"/><path d="M13 13.500Q18 11.500 23.500 13.500" stroke="#E9B949" stroke-width="1.200" fill="none"/><g class="xs-th" style="transform-origin:12px 25px;--d:-.12s"><path d="M12 25v8" stroke="#6B4423" stroke-width="3.400" stroke-linecap="round"/><g class="xs-sh" style="transform-origin:12px 33px;--d:-.12s"><path d="M12 33v7" stroke="#6B4423" stroke-width="2.300" stroke-linecap="round"/><rect x="10.400" y="39" width="3.200" height="2.400" rx="1" fill="#2B2F3A"/></g></g><g class="xs-th" style="transform-origin:24px 25px;--d:0s"><path d="M24 25v8" stroke="#6B4423" stroke-width="3.400" stroke-linecap="round"/><g class="xs-sh" style="transform-origin:24px 33px;--d:0s"><path d="M24 33v7" stroke="#6B4423" stroke-width="2.300" stroke-linecap="round"/><rect x="22.400" y="39" width="3.200" height="2.400" rx="1" fill="#2B2F3A"/></g></g><g class="xs-hd"><path d="M24 14Q30 9 34 5L41 9Q36 17 29 24Z" fill="#8A5A2B"/><path d="M25 16Q30 22 33 14" stroke="#E9B949" stroke-width="1.400" fill="none" stroke-linecap="round"/><g class="xs-bl"><circle cx="28" cy="20" r="1.700" fill="#F6D470" stroke="#C99A2C" stroke-width=".6"/></g><g class="xs-an"><path d="M39 3Q40 -3 44 -6M41.500 -2.500Q44 -2 45.500 -4" stroke="#5A381C" stroke-width="1.200" fill="none" stroke-linecap="round"/><path d="M37 3Q34 -4 38 -9M35.500 -2Q32 -3 31 -6M36.600 -6Q40 -7 41 -10" stroke="#6B4423" stroke-width="1.600" fill="none" stroke-linecap="round"/></g><g class="xs-ear"><ellipse cx="35" cy="3.500" rx="1.800" ry="3.200" transform="rotate(-25 35 3.500)" fill="#7A4B27"/></g><ellipse cx="39" cy="7.500" rx="5.600" ry="4.600" transform="rotate(20 39 7.500)" fill="#8A5A2B"/><ellipse cx="44.500" cy="10" rx="3.800" ry="3" transform="rotate(20 44.500 10)" fill="#9C6A36"/><circle class="xs-nose" cx="47.600" cy="10.800" r="4" fill="#FF6B6B" opacity=".3"/><circle cx="47.600" cy="10.800" r="2.300" fill="#E04545"/><circle cx="47" cy="10" r=".7" fill="#FFB3B3"/><circle cx="40.500" cy="6.500" r="1.100" fill="#1F2430"/><circle cx="40.900" cy="6.100" r=".4" fill="#fff"/></g></g></g></svg>'
+  };
+
+  var cv, cx, W = 0, H = 0, fl = [], ps = [], raf = 0, last = 0, dpr = Math.min(window.devicePixelRatio || 1, 1.5), ready = false;
+  var COLS = ['#D64545', '#E9B949', '#2E8B57', '#4DA3FF', '#ffffff'];
+  function nf(init) {
+    var r = 1.3 + Math.random() * 2.6;
+    return { x: Math.random() * W, y: init ? Math.random() * H : -8, r: r, v: 12 + r * 6 + Math.random() * 8, a: 0.55 + Math.random() * 0.4, p: Math.random() * 6.28, s: 0.4 + Math.random() * 0.8, w: 8 + Math.random() * 14 };
+  }
+  function size() {
+    W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var n = Math.min(56, Math.round(W / 7));
+    while (fl.length < n) fl.push(nf(true));
+    fl.length = n;
+  }
+  function frame(t) {
+    raf = 0;
+    var dt = Math.min((t - last) / 1000, 0.05); last = t;
+    cx.clearRect(0, 0, W, H);
+    var i, f, p, x;
+    if (SNOW) {
+      for (i = 0; i < fl.length; i++) {
+        f = fl[i]; f.y += f.v * dt; f.p += f.s * dt;
+        if (f.y > H + 8) { fl[i] = f = nf(false); }
+        x = f.x + Math.sin(f.p) * f.w;
+        cx.beginPath(); cx.arc(x, f.y, f.r + 1, 0, 6.283); cx.fillStyle = 'rgba(110,160,225,.22)'; cx.fill();
+        cx.beginPath(); cx.arc(x, f.y, f.r, 0, 6.283); cx.fillStyle = 'rgba(255,255,255,' + f.a + ')'; cx.fill();
+      }
+    }
+    for (i = ps.length - 1; i >= 0; i--) {
+      p = ps[i]; p.l -= dt;
+      if (p.l <= 0) { ps.splice(i, 1); continue; }
+      p.vy += 90 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      cx.globalAlpha = Math.min(1, p.l / 0.6);
+      cx.beginPath(); cx.arc(p.x, p.y, 2.2, 0, 6.283); cx.fillStyle = p.c; cx.fill();
+    }
+    cx.globalAlpha = 1;
+    if (ON && !D.hidden && (SNOW || ps.length)) raf = requestAnimationFrame(frame);
+  }
+  function wake() {
+    if (!ready || raf || !ON || D.hidden || !(SNOW || ps.length)) return;
+    last = performance.now(); raf = requestAnimationFrame(frame);
+  }
+  function burst(x, y) {
+    if (!ready || !ON) return;
+    for (var i = 0; i < 38; i++) {
+      var a = Math.random() * 6.283, s = 60 + Math.random() * 110;
+      ps.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 30, l: 1.1 + Math.random() * 0.8, c: COLS[i % COLS.length] });
+    }
+    wake();
+  }
+
+  function has(h) { return h.querySelector(':scope>.xm-deco'); }
+  function put(h, html, cls) {
+    var s = D.createElement('span');
+    s.className = 'xm-deco ' + cls; s.setAttribute('aria-hidden', 'true'); s.innerHTML = html;
+    h.appendChild(s); return s;
+  }
+  function rel(h) { if (getComputedStyle(h).position === 'static') h.style.position = 'relative'; }
+  function each(sel, fn) {
+    var l = D.querySelectorAll(sel);
+    for (var i = 0; i < l.length; i++) { var h = l[i]; if (!has(h)) { rel(h); fn(h, i); } }
+  }
+  function cycle(i) { return i % 4; }
+  function decorate() {
+    each('.logo-icon-wrap', function (h) { put(h, F.hat, 'xm-lhat'); });
+    each('.pg-avatar', function (h) { put(h, F.hat, 'xm-ahat'); });
+    each('.home-banner-carousel', function (h) { put(h, F.snowman, 'xm-bnman'); put(h, F.star, 'xm-bnstar'); });
+    each('.game-card', function (h, i) {
+      put(h, '', 'xm-cap'); var k = cycle(i);
+      if (k === 0 || k === 2) put(h, F.hat, 'xm-gc'); else put(h, k === 1 ? F.bell : F.star, 'xm-gc r');
+    });
+    each('.package-card', function (h) {
+      if (h.classList.contains('type-topup')) put(h, F.bow, 'xm-bow');
+      else if (h.classList.contains('type-currency')) put(h, F.flake, 'xm-flk');
+      else put(h, '', 'xm-stripe');
+    });
+    each('.history-card', function (h) { put(h, '', 'xm-hcap'); });
+    each('.profile-card', function (h) { put(h, '', 'xm-ice'); put(h, F.peng, 'xm-peng'); });
+    each('.wallet-balance-card', function (h) { put(h, F.tree, 'xm-tree'); });
+    var tl = D.querySelectorAll('.title-header');
+    for (var i = 0; i < tl.length; i++) {
+      var t = tl[i];
+      if (!t.querySelector(':scope>.xm-hb')) { var s = put(t, F.bell, 'xm-hb'); t.insertBefore(s, t.firstChild); }
+    }
+    var panel = D.querySelector('.pg-panel');
+    if (panel && !panel.querySelector('.xm-dfoot')) {
+      var f = D.createElement('div'); f.className = 'xm-dfoot';
+      f.innerHTML = '<div class="xm-figs"><span class="s1">' + F.tree + '</span><span class="s2">' + F.ginger + '</span><span class="s3">' + F.gift + '</span><span class="s5">' + F.candy + '</span><span class="s4">' + F.snowman + '</span></div><button type="button" class="xm-snowbtn" data-no-busy></button>';
+      var cta = panel.querySelector('.pg-cta');
+      if (cta) panel.insertBefore(f, cta); else panel.appendChild(f);
+      var b = f.querySelector('.xm-snowbtn');
+      var lab = function () { b.textContent = 'နှင်းကျခြင်း: ' + (SNOW ? 'ဖွင့်ထား' : 'ပိတ်ထား'); };
+      lab();
+      b.addEventListener('click', function (e) { e.stopPropagation(); SNOW = !SNOW; put2(SK, SNOW ? '1' : '0'); lab(); if (SNOW) wake(); else if (cx) cx.clearRect(0, 0, W, H); });
+    }
+  }
+
+  function updCount() {
+    var el = D.getElementById('xm-count'); if (!el) return;
+    var n = new Date(), y = n.getFullYear(), ttl, sub, dig = '';
+    if (n.getMonth() === 0 && n.getDate() <= 7) {
+      ttl = 'Happy New Year ' + y; sub = 'နှစ်သစ်မင်္ဂလာပါ';
+    } else {
+      var ms = new Date(y + 1, 0, 1) - n, d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60;
+      var z = function (v) { return v < 10 ? '0' + v : '' + v; };
+      ttl = (n.getMonth() === 11 && n.getDate() <= 25) ? 'Merry Christmas' : 'Happy New Year ' + (y + 1);
+      sub = 'နှစ်သစ်ကူးရန် အချိန်ကျန်';
+      dig = '<i>' + z(d) + '<small>ရက်</small></i><i>' + z(h) + '<small>နာရီ</small></i><i>' + z(m) + '<small>မိနစ်</small></i>';
+    }
+    var html = '<span class="xm-cfig xm-deco">' + F.snowman + '</span><div class="xm-ctl"><b>' + ttl + '</b><span>' + sub + '</span></div>' + (dig ? '<div class="xm-ctv">' + dig + '</div>' : '');
+    if (el.__h !== html) { el.__h = html; el.innerHTML = html; }
+  }
+  function ensureCount() {
+    var pg = D.getElementById('dashboard');
+    if (pg && !pg.querySelector('#xm-count')) {
+      var c = D.createElement('div'); c.id = 'xm-count'; c.className = 'xm-count';
+      pg.insertBefore(c, pg.firstChild);
+    }
+    updCount();
+  }
+
+  var timer = 0;
+  function run() { timer = 0; if (!ON) return; decorate(); ensureCount(); }
+  function sched() { if (ON && !timer) timer = setTimeout(run, 250); }
+
+  function setup() {
+    if (ready) return;
+    cv = D.createElement('canvas'); cv.id = 'xm-snow'; cv.setAttribute('aria-hidden', 'true');
+    D.body.appendChild(cv); cx = cv.getContext('2d'); ready = true; size();
+    var sl = D.createElement('div'); sl.id = 'xm-sleigh'; sl.setAttribute('aria-hidden', 'true'); sl.innerHTML = F.sleigh; D.body.appendChild(sl);
+    var rt; addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(size, 200); });
+    D.addEventListener('visibilitychange', function () { if (D.hidden) { if (raf) { cancelAnimationFrame(raf); raf = 0; } } else wake(); });
+    D.addEventListener('click', function (e) {
+      var c = e.target.closest && e.target.closest('#xm-count');
+      if (c) { burst(e.clientX, e.clientY); setTimeout(function () { burst(e.clientX - 40, e.clientY - 20); }, 180); setTimeout(function () { burst(e.clientX + 40, e.clientY - 30); }, 360); }
+    }, true);
+    new MutationObserver(sched).observe(D.body, { childList: true, subtree: true });
+    setInterval(function () { if (ON && !D.hidden) updCount(); }, 20000);
+  }
+  function apply() {
+    R.classList.toggle('xmas', ON);
+    if (ON) { setup(); run(); wake(); }
+    else if (raf) { cancelAnimationFrame(raf); raf = 0; }
+  }
+  window.LinnXmas = {
+    on: function () { ON = true; put2(KEY, '1'); apply(); },
+    off: function () { ON = false; put2(KEY, '0'); apply(); },
+    snow: function (v) { SNOW = !!v; put2(SK, SNOW ? '1' : '0'); wake(); },
+    burst: burst
+  };
+  if (D.body) apply(); else D.addEventListener('DOMContentLoaded', apply);
+})();
+</script>
+<style id="card-skel-match">
+/* Game grid: sharper corners, smaller name, taller flat name bar; skeleton uses the same box sizes */
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .game-card, html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .skel-game-card{box-sizing:border-box;padding:3px!important;border-width:1px!important;border-style:solid}
+html:not([data-frad]):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .game-card, html:not([data-frad]):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .skel-game-card{border-radius:7px!important}
+html:not([data-frad]):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .game-card .game-card-img-wrap, html:not([data-frad]):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .game-card .game-card-img-wrap img, html:not([data-frad]):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .skel-game-card .skel-img{border-radius:5px!important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .game-card .game-card-img-wrap, html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .skel-game-card .skel-img{width:100%;height:auto;aspect-ratio:1/1;margin:0;display:block}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .game-card .game-card-name, html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .skel-game-card .skel-name{box-sizing:border-box;height:22px!important;min-height:0;margin:4px 0 0!important;padding:0 3px!important;border:0!important;box-shadow:none!important}
+html:not([data-frad]):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .game-card .game-card-name, html:not([data-frad]):not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .skel-game-card .skel-name{border-radius:5px!important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .game-card .game-card-name{font-size:9px!important;line-height:22px!important;font-weight:500!important;letter-spacing:0;background:#1F6FEB!important}
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .skel-game-card .skel.skel-name{background:rgba(31,111,235,.22)!important}
+/* skeleton edge/surface = same as the real card */
+html:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .skel-game-card{background:var(--surface)!important;border-color:var(--glass-border,var(--border))!important;box-shadow:0 2px 10px rgba(0,0,0,.08)!important}
+html[data-theme="dark"]:not(#_):not(#__):not(#___):not(#____):not(#_____):not(#______):not(#_______):not(#________) .games-grid-scroll .skel-game-card{border-color:rgba(255,255,255,.08)!important;box-shadow:0 2px 10px rgba(0,0,0,.35)!important}
+</style>
 </body>
 </html>
